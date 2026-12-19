@@ -7,5 +7,4 @@ public class HitboxConfig {
     public static boolean enabled = true;
     public static float extra = 0.5f;
     public static float reach = 6.0f;
-    public static boolean autoTotem = false;
 }
