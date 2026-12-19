@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "hitboxmod",
+  "version": "${version}",
+  "name": "Hitbox Mod",
+  "description": "Tekan M untuk menu pembesar hitbox.",
+  "environment": "client",
+  "entrypoints": { "client": ["com.example.hitboxmod.HitboxMod"] },
+  "mixins": ["hitboxmod.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
