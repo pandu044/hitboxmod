@@ -151,4 +151,29 @@ public class HitboxMod implements ClientModInitializer {
         if (client.player == null || client.interactionManager == null) return;
 
         ItemStack offhand = client.player.getOffHandStack();
-        if 
+        if (offhand.isOf(Items.TOTEM_OF_UNDYING)) return;
+
+        PlayerInventory inv = client.player.getInventory();
+
+        int totemSlot = -1;
+        for (int i = 0; i < 36; i++) {
+            ItemStack stack = inv.getStack(i);
+            if (stack.isOf(Items.TOTEM_OF_UNDYING)) {
+                totemSlot = i;
+                break;
+            }
+        }
+
+        if (totemSlot == -1) return;
+
+        int containerSlot = totemSlot < 9 ? totemSlot + 36 : totemSlot;
+
+        client.interactionManager.clickSlot(
+                client.player.playerScreenHandler.syncId,
+                containerSlot,
+                40,
+                SlotActionType.SWAP,
+                client.player
+        );
+    }
+}
