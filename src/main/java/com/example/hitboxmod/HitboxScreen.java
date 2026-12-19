@@ -1,89 +1,119 @@
 package com.example.hitboxmod;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.gui.widget.SliderWidget;
-import net.minecraft.text.Text;
+import net.minecraft.class_2561;
+import net.minecraft.class_332;
+import net.minecraft.class_357;
+import net.minecraft.class_4185;
+import net.minecraft.class_437;
 
-public class HitboxScreen extends Screen {
+public class HitboxScreen extends class_437 {
 
     public HitboxScreen() {
-        super(Text.literal("Hitbox Menu"));
+        super(class_2561.method_43470("Hitbox Menu"));
     }
 
-    private Text toggleHitboxText() {
-        return Text.literal("Hitbox: " + (HitboxConfig.enabled ? "ON" : "OFF"));
+    private class_2561 toggleHitboxText() {
+        return class_2561.method_43470("Hitbox: " + (HitboxConfig.enabled ? "§aON" : "§cOFF"));
     }
 
-    private Text toggleTotemText() {
-        return Text.literal("Auto Totem: " + (HitboxConfig.autoTotem ? "ON" : "OFF"));
+    private class_2561 toggleTotemText() {
+        return class_2561.method_43470("Auto Totem: " + (HitboxConfig.autoTotem ? "§aON" : "§cOFF"));
+    }
+
+    private class_2561 toggleKillAuraText() {
+        return class_2561.method_43470("Kill Aura: " + (HitboxConfig.killAura ? "§aON" : "§cOFF"));
+    }
+
+    private class_2561 togglePlayersOnlyText() {
+        return class_2561.method_43470("Target: " + (HitboxConfig.killAuraPlayersOnly ? "§ePlayers Only" : "§bAll Entities"));
     }
 
     @Override
-    protected void init() {
-        int w = 200;
-        int x = this.width / 2 - w / 2;
-        int y = this.height / 2 - 80;
+    protected void method_25426() {
+        int w = 210;
+        int x = this.field_22789 / 2 - w / 2;
+        int y = this.field_22790 / 2 - 100;
+        int gap = 22;
 
-        // Toggle Hitbox
-        this.addDrawableChild(ButtonWidget.builder(toggleHitboxText(), btn -> {
+        // ===== TOGGLES =====
+        this.method_37063(class_4185.method_46430(toggleHitboxText(), btn -> {
             HitboxConfig.enabled = !HitboxConfig.enabled;
-            btn.setMessage(toggleHitboxText());
-        }).dimensions(x, y, w, 20).build());
+            btn.method_25355(toggleHitboxText());
+        }).method_46434(x, y, w, 20).method_46431());
 
-        // Toggle Auto Totem
-        this.addDrawableChild(ButtonWidget.builder(toggleTotemText(), btn -> {
+        this.method_37063(class_4185.method_46430(toggleTotemText(), btn -> {
             HitboxConfig.autoTotem = !HitboxConfig.autoTotem;
-            btn.setMessage(toggleTotemText());
-        }).dimensions(x, y + 26, w, 20).build());
+            btn.method_25355(toggleTotemText());
+        }).method_46434(x, y + gap, w, 20).method_46431());
 
-        // Slider Ukuran Hitbox
-        this.addDrawableChild(new SliderWidget(x, y + 52, w, 20, Text.empty(),
+        this.method_37063(class_4185.method_46430(toggleKillAuraText(), btn -> {
+            HitboxConfig.killAura = !HitboxConfig.killAura;
+            btn.method_25355(toggleKillAuraText());
+        }).method_46434(x, y + gap * 2, w, 20).method_46431());
+
+        this.method_37063(class_4185.method_46430(togglePlayersOnlyText(), btn -> {
+            HitboxConfig.killAuraPlayersOnly = !HitboxConfig.killAuraPlayersOnly;
+            btn.method_25355(togglePlayersOnlyText());
+        }).method_46434(x, y + gap * 3, w, 20).method_46431());
+
+        // ===== SLIDERS =====
+        int sliderY = y + gap * 4 + 10;
+
+        // Hitbox Size
+        this.method_37063(new class_357(x, sliderY, w, 20, class_2561.method_43473(),
                 HitboxConfig.extra / HitboxConfig.MAX_EXTRA) {
             {
-                updateMessage();
+                method_25346();
             }
 
             @Override
-            protected void updateMessage() {
-                setMessage(Text.literal("Ukuran hitbox: +" + String.format("%.2f", this.value * HitboxConfig.MAX_EXTRA)));
+            protected void method_25346() {
+                method_25355(class_2561.method_43470("Hitbox Size: +" + String.format("%.2f", this.field_22753 * HitboxConfig.MAX_EXTRA)));
             }
 
             @Override
-            protected void applyValue() {
-                HitboxConfig.extra = (float) (this.value * HitboxConfig.MAX_EXTRA);
+            protected void method_25344() {
+                HitboxConfig.extra = (float) (this.field_22753 * HitboxConfig.MAX_EXTRA);
             }
         });
 
-        // Slider Jangkauan
+        // Reach
         float range = HitboxConfig.MAX_REACH - HitboxConfig.MIN_REACH;
-        this.addDrawableChild(new SliderWidget(x, y + 78, w, 20, Text.empty(),
+        this.method_37063(new class_357(x, sliderY + gap, w, 20, class_2561.method_43473(),
                 (HitboxConfig.reach - HitboxConfig.MIN_REACH) / range) {
             {
-                updateMessage();
+                method_25346();
             }
 
             @Override
-            protected void updateMessage() {
-                float r = HitboxConfig.MIN_REACH + (float) this.value * range;
-                setMessage(Text.literal("Jangkauan: " + String.format("%.1f", r) + " blok"));
+            protected void method_25346() {
+                float r = HitboxConfig.MIN_REACH + (float) this.field_22753 * range;
+                method_25355(class_2561.method_43470("Reach: " + String.format("%.1f", r) + " block"));
             }
 
             @Override
-            protected void applyValue() {
-                HitboxConfig.reach = HitboxConfig.MIN_REACH + (float) this.value * range;
+            protected void method_25344() {
+                HitboxConfig.reach = HitboxConfig.MIN_REACH + (float) this.field_22753 * range;
             }
         });
 
-        // Tombol Selesai
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Selesai"), btn -> this.close())
-                .dimensions(x, y + 110, w, 20).build());
+        // ===== DONE =====
+        this.method_37063(class_4185.method_46430(class_2561.method_43470("§l§aDone"), btn -> this.method_25419())
+                .method_46434(x, sliderY + gap * 2 + 12, w, 22).method_46431());
     }
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        super.render(context, mouseX, mouseY, delta);
-        context.drawCenteredTextWithShadow(this.textRenderer, this.title, this.width / 2, this.height / 2 - 100, 0xFFFFFF);
+    public void method_25394(class_332 context, int mouseX, int mouseY, float delta) {
+        super.method_25394(context, mouseX, mouseY, delta);
+
+        int cx = this.field_22789 / 2;
+        int top = this.field_22790 / 2 - 122;
+
+        // Title
+        context.method_27534(this.field_22793, this.field_22785, cx, top, 0xFFFFFF);
+
+        // Section labels
+        context.method_25303(this.field_22793, "§7Toggles", cx - 100, top + 16, 0xAAAAAA);
+        context.method_25303(this.field_22793, "§7Settings", cx - 100, top + 16 + 22 * 4 + 8, 0xAAAAAA);
     }
 }
