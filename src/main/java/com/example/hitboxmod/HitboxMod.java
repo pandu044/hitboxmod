@@ -11,6 +11,10 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.screen.slot.SlotActionType;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Hand;
@@ -43,6 +47,12 @@ public class HitboxMod implements ClientModInitializer {
 
             if (client.player == null) return;
 
+            // ========== AUTO TOTEM ==========
+            if (HitboxConfig.autoTotem) {
+                handleAutoTotem(client);
+            }
+
+            // ========== HITBOX / REACH ==========
             double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
 
             EntityAttributeInstance inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
@@ -50,7 +60,6 @@ public class HitboxMod implements ClientModInitializer {
                 inst.setBaseValue(reach);
             }
 
-            // Bagian serverReach (no.3)
             MinecraftServer server = client.getServer();
             if (server != null) {
                 UUID id = client.player.getUuid();
@@ -72,9 +81,7 @@ public class HitboxMod implements ClientModInitializer {
         ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> {
             if (!HitboxConfig.enabled) return false;
             if (clickCount == 0) return false;
-
             if (client.attackCooldown > 0) return false;
-
             if (client.world == null || client.interactionManager == null) return false;
 
             HitResult cross = client.crosshairTarget;
@@ -117,5 +124,41 @@ public class HitboxMod implements ClientModInitializer {
 
             return true;
         });
+    }
+
+    // ==================== AUTO TOTEM LOGIC ====================
+    private void handleAutoTotem(MinecraftClient client) {
+        if (client.player == null || client.interactionManager == null) return;
+
+        ItemStack offhand = client.player.getOffHandStack();
+
+        // Kalau sudah ada totem di offhand, tidak perlu ganti
+        if (offhand.isOf(Items.TOTEM_OF_UNDYING)) return;
+
+        PlayerInventory inv = client.player.getInventory();
+
+        // Cari totem di inventory (termasuk hotbar)
+        int totemSlot = -1;
+        for (int i = 0; i < 36; i++) {
+            ItemStack stack = inv.getStack(i);
+            if (stack.isOf(Items.TOTEM_OF_UNDYING)) {
+                totemSlot = i;
+                break;
+            }
+        }
+
+        if (totemSlot == -1) return; // tidak ada totem
+
+        // Convert inventory slot ke container slot
+        int containerSlot = totemSlot < 9 ? totemSlot + 36 : totemSlot;
+
+        // Swap totem ke offhand (slot 40 = offhand)
+        client.interactionManager.clickSlot(
+                client.player.currentScreenHandler.syncId,
+                containerSlot,
+                40,
+                SlotActionType.SWAP,
+                client.player
+        );
     }
 }
