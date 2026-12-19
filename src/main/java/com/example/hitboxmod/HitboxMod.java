@@ -4,60 +4,67 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
-import net.minecraft.class_1268;
-import net.minecraft.class_1297;
-import net.minecraft.class_1309;
-import net.minecraft.class_1324;
-import net.minecraft.class_239;
-import net.minecraft.class_243;
-import net.minecraft.class_2960;
-import net.minecraft.class_304;
-import net.minecraft.class_3222;
-import net.minecraft.class_3675;
-import net.minecraft.class_5134;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttributeInstance;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Optional;
 import java.util.UUID;
 
 public class HitboxMod implements ClientModInitializer {
-    public static class_304 openMenu;
+    public static KeyBinding openMenu;
 
     @Override
     public void onInitializeClient() {
-        class_304.class_11900 cat = class_304.class_11900.method_74698(class_2960.method_60655("hitboxmod", "main"));
-        openMenu = KeyBindingHelper.registerKeyBinding(
-            new class_304("key.hitboxmod.menu", class_3675.class_307.field_1668, GLFW.GLFW_KEY_M, cat));
+        openMenu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.hitboxmod.menu",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_M,
+                KeyBinding.Category.create(Identifier.of("hitboxmod", "main"))
+        ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (openMenu.method_1436()) {
-                if (client.field_1755 == null) {
-                    client.method_1507(new HitboxScreen());
+            while (openMenu.wasPressed()) {
+                if (client.currentScreen == null) {
+                    client.setScreen(new HitboxScreen());
                 }
             }
 
-            if (client.field_1724 == null) return;
+            if (client.player == null) return;
 
             double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
 
-            class_1324 inst = client.field_1724.method_5996(class_5134.field_47759);
-            if (inst != null && inst.method_6201() != reach) {
-                inst.method_6192(reach);
+            EntityAttributeInstance inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
+            if (inst != null && inst.getBaseValue() != reach) {
+                inst.setBaseValue(reach);
             }
 
-            MinecraftServer server = client.method_1576();
+            MinecraftServer server = client.getServer();
             if (server != null) {
-                UUID id = client.field_1724.method_5667();
-                double serverReach = HitboxConfig.enabled 
-                    ? HitboxConfig.reach + HitboxConfig.extra + 0.6 
-                    : 3.0;
+                UUID id = client.player.getUuid();
+                double serverReach = HitboxConfig.enabled
+                        ? HitboxConfig.reach + HitboxConfig.extra + 0.6
+                        : 3.0;
+
                 server.execute(() -> {
-                    class_3222 sp = server.method_3760().method_14602(id);
+                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(id);
                     if (sp == null) return;
-                    class_1324 si = sp.method_5996(class_5134.field_47759);
-                    if (si != null && si.method_6201() != serverReach) {
-                        si.method_6192(serverReach);
+                    EntityAttributeInstance si = sp.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
+                    if (si != null && si.getBaseValue() != serverReach) {
+                        si.setBaseValue(serverReach);
                     }
                 });
             }
@@ -67,37 +74,37 @@ public class HitboxMod implements ClientModInitializer {
             if (!HitboxConfig.enabled) return false;
             if (clickCount == 0) return false;
 
-            // attackCooldown
-            if (client.field_1771 > 0) return false;
+            // Attack cooldown
+            if (client.attackCooldown > 0) return false;
 
-            if (client.field_1687 == null || client.field_1761 == null) return false;
+            if (client.world == null || client.interactionManager == null) return false;
 
-            class_239 cross = client.field_1765;
-            if (cross != null && cross.method_17783() == class_239.class_240.field_1331) {
-                return false;
+            HitResult cross = client.crosshairTarget;
+            if (cross != null && cross.getType() == HitResult.Type.ENTITY) {
+                return false; // biarkan vanilla handle kalau sudah mengunci entity
             }
 
-            class_243 eye = player.method_33571();
-            class_243 look = player.method_5828(1.0f);
+            Vec3d eye = player.getEyePos();
+            Vec3d look = player.getRotationVec(1.0f);
             double reach = HitboxConfig.reach;
-            class_243 end = eye.method_1019(look.method_1021(reach));
+            Vec3d end = eye.add(look.multiply(reach));
 
             double blockDist = Double.MAX_VALUE;
-            if (cross != null && cross.method_17783() == class_239.class_240.field_1332) {
-                blockDist = cross.method_17784().method_1022(eye);
+            if (cross != null && cross.getType() == HitResult.Type.BLOCK) {
+                blockDist = cross.getPos().distanceTo(eye);
             }
 
-            class_1297 best = null;
+            Entity best = null;
             double bestDist = Double.MAX_VALUE;
 
-            for (class_1297 e : client.field_1687.method_18112()) {
-                if (!(e instanceof class_1309) || e == player || !e.method_5805() || e.method_7325()) continue;
-                if (e == player.method_5854()) continue;
+            for (Entity e : client.world.getEntities()) {
+                if (!(e instanceof LivingEntity) || e == player || !e.isAlive() || e.isRemoved()) continue;
+                if (e == player.getVehicle()) continue;
 
-                Optional<class_243> hit = e.method_5829().method_992(eye, end);
+                Optional<Vec3d> hit = e.getBoundingBox().raycast(eye, end);
                 if (hit.isEmpty()) continue;
 
-                double d = hit.get().method_1022(eye);
+                double d = hit.get().distanceTo(eye);
                 if (d < bestDist && d <= reach) {
                     bestDist = d;
                     best = e;
@@ -107,11 +114,11 @@ public class HitboxMod implements ClientModInitializer {
             if (best == null || bestDist >= blockDist) return false;
 
             // Force attack
-            client.field_1761.method_2918(player, best);
-            player.method_6104(class_1268.field_5808);
+            client.interactionManager.attackEntity(player, best);
+            player.swingHand(Hand.MAIN_HAND);
 
             // Set attack cooldown
-            client.field_1771 = 10;
+            client.attackCooldown = 10;
 
             return true;
         });
