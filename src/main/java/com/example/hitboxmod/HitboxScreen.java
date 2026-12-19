@@ -7,7 +7,6 @@ import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.text.Text;
 
 public class HitboxScreen extends Screen {
-    private ButtonWidget toggle;
 
     public HitboxScreen() {
         super(Text.literal("Hitbox Menu"));
@@ -19,36 +18,52 @@ public class HitboxScreen extends Screen {
 
     @Override
     protected void init() {
-        int w = 200, x = width / 2 - w / 2, y = height / 2 - 40;
+        int w = 200, x = width / 2 - w / 2, y = height / 2 - 55;
 
-        toggle = ButtonWidget.builder(toggleText(), b -> {
+        addDrawableChild(ButtonWidget.builder(toggleText(), b -> {
             HitboxConfig.enabled = !HitboxConfig.enabled;
             b.setMessage(toggleText());
-        }).dimensions(x, y, w, 20).build();
-        addDrawableChild(toggle);
+        }).dimensions(x, y, w, 20).build());
 
         addDrawableChild(new SliderWidget(x, y + 26, w, 20, Text.empty(),
-                HitboxConfig.extra / HitboxConfig.MAX) {
+                HitboxConfig.extra / HitboxConfig.MAX_EXTRA) {
             { updateMessage(); }
 
             @Override
             protected void updateMessage() {
-                setMessage(Text.literal("Ukuran: +" + String.format("%.2f", value * HitboxConfig.MAX) + " blok"));
+                setMessage(Text.literal("Ukuran hitbox: +" + String.format("%.2f", value * HitboxConfig.MAX_EXTRA)));
             }
 
             @Override
             protected void applyValue() {
-                HitboxConfig.extra = (float) (value * HitboxConfig.MAX);
+                HitboxConfig.extra = (float) (value * HitboxConfig.MAX_EXTRA);
+            }
+        });
+
+        float range = HitboxConfig.MAX_REACH - HitboxConfig.MIN_REACH;
+        addDrawableChild(new SliderWidget(x, y + 52, w, 20, Text.empty(),
+                (HitboxConfig.reach - HitboxConfig.MIN_REACH) / range) {
+            { updateMessage(); }
+
+            @Override
+            protected void updateMessage() {
+                float r = HitboxConfig.MIN_REACH + (float) value * range;
+                setMessage(Text.literal("Jangkauan: " + String.format("%.1f", r) + " blok"));
+            }
+
+            @Override
+            protected void applyValue() {
+                HitboxConfig.reach = HitboxConfig.MIN_REACH + (float) value * range;
             }
         });
 
         addDrawableChild(ButtonWidget.builder(Text.literal("Selesai"), b -> close())
-                .dimensions(x, y + 52, w, 20).build());
+                .dimensions(x, y + 78, w, 20).build());
     }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
-        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, height / 2 - 62, 0xFFFFFFFF);
+        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, height / 2 - 77, 0xFFFFFFFF);
     }
 }
