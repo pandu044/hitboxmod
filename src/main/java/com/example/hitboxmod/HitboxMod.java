@@ -5,14 +5,12 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Hand;
@@ -52,11 +50,12 @@ public class HitboxMod implements ClientModInitializer {
                 inst.setBaseValue(reach);
             }
 
+            // Bagian serverReach (no.3)
             MinecraftServer server = client.getServer();
             if (server != null) {
                 UUID id = client.player.getUuid();
                 double serverReach = HitboxConfig.enabled
-                        ? HitboxConfig.reach + HitboxConfig.extra + 0.6
+                        ? HitboxConfig.reach + HitboxConfig.extra + 1.0
                         : 3.0;
 
                 server.execute(() -> {
@@ -74,14 +73,13 @@ public class HitboxMod implements ClientModInitializer {
             if (!HitboxConfig.enabled) return false;
             if (clickCount == 0) return false;
 
-            // Attack cooldown
             if (client.attackCooldown > 0) return false;
 
             if (client.world == null || client.interactionManager == null) return false;
 
             HitResult cross = client.crosshairTarget;
             if (cross != null && cross.getType() == HitResult.Type.ENTITY) {
-                return false; // biarkan vanilla handle kalau sudah mengunci entity
+                return false;
             }
 
             Vec3d eye = player.getEyePos();
@@ -113,11 +111,8 @@ public class HitboxMod implements ClientModInitializer {
 
             if (best == null || bestDist >= blockDist) return false;
 
-            // Force attack
             client.interactionManager.attackEntity(player, best);
             player.swingHand(Hand.MAIN_HAND);
-
-            // Set attack cooldown
             client.attackCooldown = 10;
 
             return true;
