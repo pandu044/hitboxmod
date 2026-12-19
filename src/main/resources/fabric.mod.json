@@ -4,9 +4,8 @@
   "version": "${version}",
   "name": "Hitbox Mod",
   "description": "Tekan M untuk menu pembesar hitbox.",
-  "environment": "*",
+  "environment": "client",
   "entrypoints": {
-    "main": ["com.example.hitboxmod.HitboxServer"],
     "client": ["com.example.hitboxmod.HitboxMod"]
   },
   "mixins": ["hitboxmod.mixins.json"],
