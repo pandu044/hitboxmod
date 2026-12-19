@@ -16,18 +16,13 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Optional;
-import java.util.UUID;
 
 public class HitboxMod implements ClientModInitializer {
     public static KeyBinding openMenu;
@@ -57,7 +52,7 @@ public class HitboxMod implements ClientModInitializer {
 
             // Reach
             double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
-            var inst = client.player.getAttributeInstance(EntityAttributes.PLAYER_ENTITY_INTERACTION_RANGE);
+            var inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
             if (inst != null && inst.getValue() != reach) {
                 inst.setBaseValue(reach);
             }
@@ -137,7 +132,7 @@ public class HitboxMod implements ClientModInitializer {
 
             if (e instanceof PlayerEntity other && other.isSpectator()) continue;
 
-            double boxDist = Math.sqrt(e.getBoundingBox().squaredDistanceTo(eye));
+            double boxDist = Math.sqrt(e.getBoundingBox().squaredMagnitude(eye));
 
             if (boxDist <= reach && boxDist < bestDist) {
                 bestDist = boxDist;
@@ -156,29 +151,4 @@ public class HitboxMod implements ClientModInitializer {
         if (client.player == null || client.interactionManager == null) return;
 
         ItemStack offhand = client.player.getOffHandStack();
-        if (offhand.isOf(Items.TOTEM_OF_UNDYING)) return;
-
-        PlayerInventory inv = client.player.getInventory();
-
-        int totemSlot = -1;
-        for (int i = 0; i < 36; i++) {
-            ItemStack stack = inv.getStack(i);
-            if (stack.isOf(Items.TOTEM_OF_UNDYING)) {
-                totemSlot = i;
-                break;
-            }
-        }
-
-        if (totemSlot == -1) return;
-
-        int containerSlot = totemSlot < 9 ? totemSlot + 36 : totemSlot;
-
-        client.interactionManager.clickSlot(
-                client.player.playerScreenHandler.syncId,
-                containerSlot,
-                40,
-                SlotActionType.SWAP,
-                client.player
-        );
-    }
-}
+        if 
