@@ -3,15 +3,24 @@ package com.example.hitboxmod;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeInstance;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public class HitboxMod implements ClientModInitializer {
@@ -52,6 +61,44 @@ public class HitboxMod implements ClientModInitializer {
                     }
                 });
             }
+        });
+
+        ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> {
+            if (!HitboxConfig.enabled) return false;
+            if (client.world == null || client.interactionManager == null) return false;
+
+            HitResult cross = client.crosshairTarget;
+            if (cross != null && cross.getType() == HitResult.Type.ENTITY) return false;
+
+            Vec3d eye = player.getEyePos();
+            Vec3d look = player.getRotationVec(1.0f);
+            double reach = HitboxConfig.reach;
+            Vec3d end = eye.add(look.multiply(reach));
+
+            double blockDist = Double.MAX_VALUE;
+            if (cross != null && cross.getType() == HitResult.Type.BLOCK) {
+                blockDist = cross.getPos().distanceTo(eye);
+            }
+
+            Entity best = null;
+            double bestDist = Double.MAX_VALUE;
+            for (Entity e : client.world.getEntities()) {
+                if (!(e instanceof LivingEntity) || e == player || !e.isAlive() || e.isSpectator()) continue;
+                if (e == player.getVehicle()) continue;
+                Optional<Vec3d> hit = e.getBoundingBox().raycast(eye, end);
+                if (hit.isEmpty()) continue;
+                double d = hit.get().distanceTo(eye);
+                if (d < bestDist) {
+                    bestDist = d;
+                    best = e;
+                }
+            }
+
+            if (best == null || bestDist >= blockDist) return false;
+
+            client.interactionManager.attackEntity(player, best);
+            player.swingHand(Hand.MAIN_HAND);
+            return true;
         });
     }
 }
