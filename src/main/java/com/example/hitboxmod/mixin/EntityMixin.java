@@ -12,13 +12,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
 public class EntityMixin {
+
     @Inject(method = "getBoundingBox", at = @At("RETURN"), cancellable = true)
     private void hitboxmod$expand(CallbackInfoReturnable<Box> cir) {
         if (!HitboxConfig.enabled) return;
+
         Entity self = (Entity) (Object) this;
+
+        // Hanya expand LivingEntity (player & mob)
         if (!(self instanceof LivingEntity)) return;
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc == null || !mc.isOnThread() || self == mc.player) return;
-        cir.setReturnValue(cir.getReturnValue().expand(HitboxConfig.extra));
+
+        // Jangan expand diri sendiri
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client != null && client.player != null && self == client.player) return;
+
+        // Expand hitbox
+        Box original = cir.getReturnValue();
+        cir.setReturnValue(original.expand(HitboxConfig.extra));
     }
 }
