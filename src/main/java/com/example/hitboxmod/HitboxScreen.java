@@ -16,13 +16,9 @@ public class HitboxScreen extends Screen {
         return Text.literal("Hitbox: " + (HitboxConfig.enabled ? "ON" : "OFF"));
     }
 
-    private Text totemText() {
-        return Text.literal("Auto Totem: " + (HitboxConfig.autoTotem ? "ON" : "OFF"));
-    }
-
     @Override
     protected void init() {
-        int w = 200, x = width / 2 - w / 2, y = height / 2 - 68;
+        int w = 200, x = width / 2 - w / 2, y = height / 2 - 55;
 
         addDrawableChild(ButtonWidget.builder(toggleText(), b -> {
             HitboxConfig.enabled = !HitboxConfig.enabled;
@@ -61,18 +57,13 @@ public class HitboxScreen extends Screen {
             }
         });
 
-        addDrawableChild(ButtonWidget.builder(totemText(), b -> {
-            HitboxConfig.autoTotem = !HitboxConfig.autoTotem;
-            b.setMessage(totemText());
-        }).dimensions(x, y + 78, w, 20).build());
-
         addDrawableChild(ButtonWidget.builder(Text.literal("Selesai"), b -> close())
-                .dimensions(x, y + 104, w, 20).build());
+                .dimensions(x, y + 78, w, 20).build());
     }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
-        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, height / 2 - 90, 0xFFFFFFFF);
+        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, height / 2 - 77, 0xFFFFFFFF);
     }
 }
