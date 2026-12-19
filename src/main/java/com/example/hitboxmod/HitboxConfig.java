@@ -11,4 +11,8 @@ public class HitboxConfig {
 
     // Fitur baru
     public static boolean autoTotem = true;
+
+    // Kill Aura
+    public static boolean killAura = false;
+    public static boolean killAuraPlayersOnly = true; // true = hanya player, false = semua living entity
 }
