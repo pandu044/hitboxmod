@@ -7,10 +7,7 @@
   "environment": "*",
   "entrypoints": {
     "main": ["com.example.hitboxmod.HitboxServer"],
-    "client": [
-      "com.example.hitboxmod.HitboxMod",
-      "com.example.hitboxmod.AutoTotem"
-    ]
+    "client": ["com.example.hitboxmod.HitboxMod"]
   },
   "mixins": ["hitboxmod.mixins.json"],
   "depends": {
