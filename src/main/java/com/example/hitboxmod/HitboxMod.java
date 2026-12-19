@@ -1,104 +1,58 @@
-package com.example.hitboxmod;
+ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> {
+    if (!HitboxConfig.enabled) return false;
 
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttributeInstance;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.Vec3d;
-import org.lwjgl.glfw.GLFW;
+    // Hanya proses saat benar-benar klik (bukan hold terus)
+    if (clickCount == 0) return false;
 
-import java.util.Optional;
-import java.util.UUID;
+    // Hormati attack cooldown (missTime)
+    // field_1752 = missTime di mapping intermediary 1.21.x
+    if (client.field_1752 > 0) return false;
 
-public class HitboxMod implements ClientModInitializer {
-    public static KeyBinding openMenu;
+    if (client.field_1687 == null || client.field_1761 == null) return false;
 
-    @Override
-    public void onInitializeClient() {
-        KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of("hitboxmod", "main"));
-        openMenu = KeyBindingHelper.registerKeyBinding(
-            new KeyBinding("key.hitboxmod.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_M, cat));
+    class_239 cross = client.field_1765;
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (openMenu.wasPressed()) {
-                if (client.currentScreen == null) {
-                    client.setScreen(new HitboxScreen());
-                }
-            }
-
-            if (client.player == null) return;
-
-            double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
-
-            EntityAttributeInstance inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
-            if (inst != null && inst.getBaseValue() != reach) {
-                inst.setBaseValue(reach);
-            }
-
-            MinecraftServer server = client.getServer();
-            if (server != null) {
-                UUID id = client.player.getUuid();
-                double serverReach = HitboxConfig.enabled ? reach + HitboxConfig.extra + 1.5 : 3.0;
-                server.execute(() -> {
-                    ServerPlayerEntity sp = server.getPlayerManager().getPlayer(id);
-                    if (sp == null) return;
-                    EntityAttributeInstance si = sp.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
-                    if (si != null && si.getBaseValue() != serverReach) {
-                        si.setBaseValue(serverReach);
-                    }
-                });
-            }
-        });
-
-        ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> {
-            if (!HitboxConfig.enabled) return false;
-            if (client.world == null || client.interactionManager == null) return false;
-
-            HitResult cross = client.crosshairTarget;
-            if (cross != null && cross.getType() == HitResult.Type.ENTITY) return false;
-
-            Vec3d eye = player.getEyePos();
-            Vec3d look = player.getRotationVec(1.0f);
-            double reach = HitboxConfig.reach;
-            Vec3d end = eye.add(look.multiply(reach));
-
-            double blockDist = Double.MAX_VALUE;
-            if (cross != null && cross.getType() == HitResult.Type.BLOCK) {
-                blockDist = cross.getPos().distanceTo(eye);
-            }
-
-            Entity best = null;
-            double bestDist = Double.MAX_VALUE;
-            for (Entity e : client.world.getEntities()) {
-                if (!(e instanceof LivingEntity) || e == player || !e.isAlive() || e.isSpectator()) continue;
-                if (e == player.getVehicle()) continue;
-                Optional<Vec3d> hit = e.getBoundingBox().raycast(eye, end);
-                if (hit.isEmpty()) continue;
-                double d = hit.get().distanceTo(eye);
-                if (d < bestDist) {
-                    bestDist = d;
-                    best = e;
-                }
-            }
-
-            if (best == null || bestDist >= blockDist) return false;
-
-            client.interactionManager.attackEntity(player, best);
-            player.swingHand(Hand.MAIN_HAND);
-            return true;
-        });
+    // Kalau sudah mengunci entity secara vanilla, biarkan vanilla yang handle
+    if (cross != null && cross.method_17783() == class_239.class_240.field_1331) {
+        return false;
     }
-}
+
+    class_243 eye = player.method_33571();
+    class_243 look = player.method_5828(1.0f);
+    double reach = HitboxConfig.reach;
+    class_243 end = eye.method_1019(look.method_1021(reach));
+
+    double blockDist = Double.MAX_VALUE;
+    if (cross != null && cross.method_17783() == class_239.class_240.field_1332) {
+        blockDist = cross.method_17784().method_1022(eye);
+    }
+
+    class_1297 best = null;
+    double bestDist = Double.MAX_VALUE;
+
+    for (class_1297 e : client.field_1687.method_18112()) {
+        if (!(e instanceof class_1309) || e == player || !e.method_5805() || e.method_7325()) continue;
+        if (e == player.method_5854()) continue;
+
+        // Pakai bounding box yang sudah di-expand oleh mixin
+        Optional<class_243> hit = e.method_5829().method_992(eye, end);
+        if (hit.isEmpty()) continue;
+
+        double d = hit.get().method_1022(eye);
+        if (d < bestDist && d <= reach) {
+            bestDist = d;
+            best = e;
+        }
+    }
+
+    if (best == null || bestDist >= blockDist) return false;
+
+    // Force attack
+    client.field_1761.method_2918(player, best);
+    player.method_6104(class_1268.field_5808);
+
+    // Set cooldown biar tidak spam
+    client.field_1752 = 10; // atau sesuaikan dengan attack speed
+
+    return true; // batalkan vanilla karena sudah kita handle
+});
