@@ -12,64 +12,80 @@ public class HitboxScreen extends Screen {
         super(Text.literal("Hitbox Menu"));
     }
 
-    private Text toggleHitboxText() {
-        return Text.literal("Hitbox: " + (HitboxConfig.enabled ? "§aON" : "§cOFF"));
-    }
-
-    private Text toggleTotemText() {
-        return Text.literal("Auto Totem: " + (HitboxConfig.autoTotem ? "§aON" : "§cOFF"));
-    }
-
-    private Text toggleKillAuraText() {
-        return Text.literal("Kill Aura: " + (HitboxConfig.killAura ? "§aON" : "§cOFF"));
-    }
-
-    private Text togglePlayersOnlyText() {
-        return Text.literal("Target: " + (HitboxConfig.killAuraPlayersOnly ? "§ePlayers Only" : "§bAll Entities"));
-    }
-
-    private Text toggleAutoMaceText() {
-        return Text.literal("Auto Mace: " + (HitboxConfig.autoMace ? "§aON" : "§cOFF"));
+    private Text onOff(String name, boolean value) {
+        return Text.literal(name + ": " + (value ? "§aON" : "§cOFF"));
     }
 
     @Override
     protected void init() {
-        int w = 210;
-        int x = this.width / 2 - w / 2;
-        int y = this.height / 2 - 120;
+        int btnW = 140;
         int gap = 22;
+        int colGap = 20;
 
-        // ===== TOGGLES =====
-        this.addDrawableChild(ButtonWidget.builder(toggleHitboxText(), btn -> {
+        int leftX = this.width / 2 - btnW - colGap / 2;
+        int rightX = this.width / 2 + colGap / 2;
+        int startY = this.height / 2 - 90;
+
+        // ===== KOLOM KIRI: PVP =====
+        this.addDrawableChild(ButtonWidget.builder(
+                onOff("Hitbox", HitboxConfig.enabled), btn -> {
             HitboxConfig.enabled = !HitboxConfig.enabled;
-            btn.setMessage(toggleHitboxText());
-        }).dimensions(x, y, w, 20).build());
+            btn.setMessage(onOff("Hitbox", HitboxConfig.enabled));
+        }).dimensions(leftX, startY, btnW, 20).build());
 
-        this.addDrawableChild(ButtonWidget.builder(toggleTotemText(), btn -> {
-            HitboxConfig.autoTotem = !HitboxConfig.autoTotem;
-            btn.setMessage(toggleTotemText());
-        }).dimensions(x, y + gap, w, 20).build());
-
-        this.addDrawableChild(ButtonWidget.builder(toggleKillAuraText(), btn -> {
+        this.addDrawableChild(ButtonWidget.builder(
+                onOff("Kill Aura", HitboxConfig.killAura), btn -> {
             HitboxConfig.killAura = !HitboxConfig.killAura;
-            btn.setMessage(toggleKillAuraText());
-        }).dimensions(x, y + gap * 2, w, 20).build());
+            btn.setMessage(onOff("Kill Aura", HitboxConfig.killAura));
+        }).dimensions(leftX, startY + gap, btnW, 20).build());
 
-        this.addDrawableChild(ButtonWidget.builder(togglePlayersOnlyText(), btn -> {
-            HitboxConfig.killAuraPlayersOnly = !HitboxConfig.killAuraPlayersOnly;
-            btn.setMessage(togglePlayersOnlyText());
-        }).dimensions(x, y + gap * 3, w, 20).build());
+        this.addDrawableChild(ButtonWidget.builder(
+                Text.literal("Target: " + (HitboxConfig.killAuraPlayersOnly ? "§ePlayers" : "§bAll")),
+                btn -> {
+                    HitboxConfig.killAuraPlayersOnly = !HitboxConfig.killAuraPlayersOnly;
+                    btn.setMessage(Text.literal("Target: " + (HitboxConfig.killAuraPlayersOnly ? "§ePlayers" : "§bAll")));
+                }).dimensions(leftX, startY + gap * 2, btnW, 20).build());
 
-        this.addDrawableChild(ButtonWidget.builder(toggleAutoMaceText(), btn -> {
+        // ===== KOLOM KANAN: PLAYER =====
+        this.addDrawableChild(ButtonWidget.builder(
+                onOff("Auto Totem", HitboxConfig.autoTotem), btn -> {
+            HitboxConfig.autoTotem = !HitboxConfig.autoTotem;
+            btn.setMessage(onOff("Auto Totem", HitboxConfig.autoTotem));
+        }).dimensions(rightX, startY, btnW, 20).build());
+
+        this.addDrawableChild(ButtonWidget.builder(
+                onOff("Auto Mace", HitboxConfig.autoMace), btn -> {
             HitboxConfig.autoMace = !HitboxConfig.autoMace;
-            btn.setMessage(toggleAutoMaceText());
-        }).dimensions(x, y + gap * 4, w, 20).build());
+            btn.setMessage(onOff("Auto Mace", HitboxConfig.autoMace));
+        }).dimensions(rightX, startY + gap, btnW, 20).build());
 
-        // ===== SLIDERS =====
-        int sliderY = y + gap * 5 + 10;
+        // ===== SLIDER (full width di bawah) =====
+        int sliderW = btnW * 2 + colGap;
+        int sliderX = leftX;
+        int sliderY = startY + gap * 3 + 12;
+
+        // Reach
+        float range = HitboxConfig.MAX_REACH - HitboxConfig.MIN_REACH;
+        this.addDrawableChild(new SliderWidget(sliderX, sliderY, sliderW, 20, Text.empty(),
+                (HitboxConfig.reach - HitboxConfig.MIN_REACH) / range) {
+            {
+                updateMessage();
+            }
+
+            @Override
+            protected void updateMessage() {
+                float r = HitboxConfig.MIN_REACH + (float) this.value * range;
+                setMessage(Text.literal("Range: " + String.format("%.1f", r) + " block"));
+            }
+
+            @Override
+            protected void applyValue() {
+                HitboxConfig.reach = HitboxConfig.MIN_REACH + (float) this.value * range;
+            }
+        });
 
         // Hitbox Size
-        this.addDrawableChild(new SliderWidget(x, sliderY, w, 20, Text.empty(),
+        this.addDrawableChild(new SliderWidget(sliderX, sliderY + gap, sliderW, 20, Text.empty(),
                 HitboxConfig.extra / HitboxConfig.MAX_EXTRA) {
             {
                 updateMessage();
@@ -86,28 +102,8 @@ public class HitboxScreen extends Screen {
             }
         });
 
-        // Reach
-        float range = HitboxConfig.MAX_REACH - HitboxConfig.MIN_REACH;
-        this.addDrawableChild(new SliderWidget(x, sliderY + gap, w, 20, Text.empty(),
-                (HitboxConfig.reach - HitboxConfig.MIN_REACH) / range) {
-            {
-                updateMessage();
-            }
-
-            @Override
-            protected void updateMessage() {
-                float r = HitboxConfig.MIN_REACH + (float) this.value * range;
-                setMessage(Text.literal("Reach: " + String.format("%.1f", r) + " block"));
-            }
-
-            @Override
-            protected void applyValue() {
-                HitboxConfig.reach = HitboxConfig.MIN_REACH + (float) this.value * range;
-            }
-        });
-
-        // Mace Switch Distance (5 - 40 block)
-        this.addDrawableChild(new SliderWidget(x, sliderY + gap * 2, w, 20, Text.empty(),
+        // Mace Switch Distance
+        this.addDrawableChild(new SliderWidget(sliderX, sliderY + gap * 2, sliderW, 20, Text.empty(),
                 (HitboxConfig.maceSwitchDistance - 5.0f) / 35.0f) {
             {
                 updateMessage();
@@ -125,9 +121,9 @@ public class HitboxScreen extends Screen {
             }
         });
 
-        // ===== DONE =====
+        // Done
         this.addDrawableChild(ButtonWidget.builder(Text.literal("§l§aDone"), btn -> this.close())
-                .dimensions(x, sliderY + gap * 3 + 12, w, 22).build());
+                .dimensions(sliderX, sliderY + gap * 3 + 10, sliderW, 22).build());
     }
 
     @Override
@@ -135,10 +131,16 @@ public class HitboxScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
 
         int cx = this.width / 2;
-        int top = this.height / 2 - 142;
+        int top = this.height / 2 - 118;
 
+        // Title
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, cx, top, 0xFFFFFF);
-        context.drawTextWithShadow(this.textRenderer, Text.literal("§7Toggles"), cx - 100, top + 16, 0xAAAAAA);
-        context.drawTextWithShadow(this.textRenderer, Text.literal("§7Settings"), cx - 100, top + 16 + 22 * 5 + 8, 0xAAAAAA);
+
+        // Column headers
+        int leftX = this.width / 2 - 140 - 10;
+        int rightX = this.width / 2 + 10;
+
+        context.drawTextWithShadow(this.textRenderer, Text.literal("§6§lPVP"), leftX + 50, top + 16, 0xFFAA00);
+        context.drawTextWithShadow(this.textRenderer, Text.literal("§b§lPLAYER"), rightX + 40, top + 16, 0x55FFFF);
     }
 }
