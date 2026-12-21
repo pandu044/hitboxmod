@@ -28,11 +28,15 @@ public class HitboxScreen extends Screen {
         return Text.literal("Target: " + (HitboxConfig.killAuraPlayersOnly ? "§ePlayers Only" : "§bAll Entities"));
     }
 
+    private Text toggleAutoMaceText() {
+        return Text.literal("Auto Mace: " + (HitboxConfig.autoMace ? "§aON" : "§cOFF"));
+    }
+
     @Override
     protected void init() {
         int w = 210;
         int x = this.width / 2 - w / 2;
-        int y = this.height / 2 - 100;
+        int y = this.height / 2 - 120;
         int gap = 22;
 
         // ===== TOGGLES =====
@@ -56,9 +60,15 @@ public class HitboxScreen extends Screen {
             btn.setMessage(togglePlayersOnlyText());
         }).dimensions(x, y + gap * 3, w, 20).build());
 
-        // ===== SLIDERS =====
-        int sliderY = y + gap * 4 + 10;
+        this.addDrawableChild(ButtonWidget.builder(toggleAutoMaceText(), btn -> {
+            HitboxConfig.autoMace = !HitboxConfig.autoMace;
+            btn.setMessage(toggleAutoMaceText());
+        }).dimensions(x, y + gap * 4, w, 20).build());
 
+        // ===== SLIDERS =====
+        int sliderY = y + gap * 5 + 10;
+
+        // Hitbox Size
         this.addDrawableChild(new SliderWidget(x, sliderY, w, 20, Text.empty(),
                 HitboxConfig.extra / HitboxConfig.MAX_EXTRA) {
             {
@@ -76,6 +86,7 @@ public class HitboxScreen extends Screen {
             }
         });
 
+        // Reach
         float range = HitboxConfig.MAX_REACH - HitboxConfig.MIN_REACH;
         this.addDrawableChild(new SliderWidget(x, sliderY + gap, w, 20, Text.empty(),
                 (HitboxConfig.reach - HitboxConfig.MIN_REACH) / range) {
@@ -95,9 +106,28 @@ public class HitboxScreen extends Screen {
             }
         });
 
+        // Mace Switch Distance (5 - 40 block)
+        this.addDrawableChild(new SliderWidget(x, sliderY + gap * 2, w, 20, Text.empty(),
+                (HitboxConfig.maceSwitchDistance - 5.0f) / 35.0f) {
+            {
+                updateMessage();
+            }
+
+            @Override
+            protected void updateMessage() {
+                float d = 5.0f + (float) this.value * 35.0f;
+                setMessage(Text.literal("Mace Switch: " + String.format("%.0f", d) + " block"));
+            }
+
+            @Override
+            protected void applyValue() {
+                HitboxConfig.maceSwitchDistance = 5.0f + (float) this.value * 35.0f;
+            }
+        });
+
         // ===== DONE =====
         this.addDrawableChild(ButtonWidget.builder(Text.literal("§l§aDone"), btn -> this.close())
-                .dimensions(x, sliderY + gap * 2 + 12, w, 22).build());
+                .dimensions(x, sliderY + gap * 3 + 12, w, 22).build());
     }
 
     @Override
@@ -105,10 +135,10 @@ public class HitboxScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
 
         int cx = this.width / 2;
-        int top = this.height / 2 - 122;
+        int top = this.height / 2 - 142;
 
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, cx, top, 0xFFFFFF);
         context.drawTextWithShadow(this.textRenderer, Text.literal("§7Toggles"), cx - 100, top + 16, 0xAAAAAA);
-        context.drawTextWithShadow(this.textRenderer, Text.literal("§7Settings"), cx - 100, top + 16 + 22 * 4 + 8, 0xAAAAAA);
+        context.drawTextWithShadow(this.textRenderer, Text.literal("§7Settings"), cx - 100, top + 16 + 22 * 5 + 8, 0xAAAAAA);
     }
 }
