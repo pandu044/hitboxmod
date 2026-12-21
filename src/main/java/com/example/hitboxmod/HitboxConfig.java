@@ -9,10 +9,13 @@ public class HitboxConfig {
     public static float extra = 0.5f;
     public static float reach = 6.0f;
 
-    // Fitur baru
     public static boolean autoTotem = true;
 
     // Kill Aura
     public static boolean killAura = false;
-    public static boolean killAuraPlayersOnly = true; // true = hanya player, false = semua living entity
+    public static boolean killAuraPlayersOnly = true;
+
+    // Auto Mace
+    public static boolean autoMace = false;
+    public static float maceSwitchDistance = 20.0f; // jarak mulai switch ke mace
 }
