@@ -27,7 +27,6 @@ import java.util.Optional;
 public class HitboxMod implements ClientModInitializer {
     public static KeyBinding openMenu;
 
-    // Simpan slot sebelumnya sebelum switch ke mace
     private static int previousSlot = -1;
 
     @Override
@@ -48,24 +47,20 @@ public class HitboxMod implements ClientModInitializer {
 
             if (client.player == null) return;
 
-            // Auto Totem
             if (HitboxConfig.autoTotem) {
                 handleAutoTotem(client);
             }
 
-            // Reach
             double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
             var inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
             if (inst != null && inst.getValue() != reach) {
                 inst.setBaseValue(reach);
             }
 
-            // Kill Aura
             if (HitboxConfig.killAura && HitboxConfig.enabled) {
                 handleKillAura(client);
             }
 
-            // Auto Mace
             if (HitboxConfig.autoMace) {
                 handleAutoMace(client);
             }
@@ -119,19 +114,15 @@ public class HitboxMod implements ClientModInitializer {
         });
     }
 
-    // ==================== AUTO MACE ====================
     private void handleAutoMace(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
 
         ClientPlayerEntity player = client.player;
 
-        // Harus di udara (tidak di tanah)
-        if (player.isOnGround()) {
-            // Kalau sudah di tanah, kembalikan ke slot sebelumnya (opsional)
-            return;
-        }
+        // Harus di udara
+        if (player.isOnGround()) return;
 
-        // Cari mace di hotbar (slot 0-8)
+        // Cari mace di hotbar (0-8)
         int maceSlot = -1;
         PlayerInventory inv = player.getInventory();
         for (int i = 0; i < 9; i++) {
@@ -142,19 +133,19 @@ public class HitboxMod implements ClientModInitializer {
             }
         }
 
-        if (maceSlot == -1) return; // tidak ada mace di hotbar
+        if (maceSlot == -1) return;
 
         // Cari player terdekat
         Entity nearestPlayer = null;
         double nearestDist = Double.MAX_VALUE;
-        Vec3d myPos = player.getPos();
+        Vec3d myPos = player.getEntityPos();
 
         for (Entity e : client.world.getEntities()) {
             if (!(e instanceof PlayerEntity other)) continue;
             if (other == player || !other.isAlive() || other.isRemoved()) continue;
             if (other.isSpectator()) continue;
 
-            double dist = myPos.distanceTo(other.getPos());
+            double dist = myPos.distanceTo(other.getEntityPos());
             if (dist < nearestDist) {
                 nearestDist = dist;
                 nearestPlayer = other;
@@ -163,23 +154,21 @@ public class HitboxMod implements ClientModInitializer {
 
         if (nearestPlayer == null) return;
 
-        // Kalau jarak <= maceSwitchDistance → switch ke mace
+        // Jarak <= maceSwitchDistance → switch ke mace
         if (nearestDist <= HitboxConfig.maceSwitchDistance) {
-            if (inv.selectedSlot != maceSlot) {
-                previousSlot = inv.selectedSlot;
-                inv.selectedSlot = maceSlot;
+            if (inv.getSelectedSlot() != maceSlot) {
+                previousSlot = inv.getSelectedSlot();
+                inv.setSelectedSlot(maceSlot);
             }
         }
 
-        // Kalau sudah dekat (dalam reach) → otomatis serang
+        // Sudah dekat → serang
         double attackReach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
         if (nearestDist <= attackReach + 1.0) {
-            // Pastikan lagi lagi pakai mace
-            if (inv.selectedSlot != maceSlot) {
-                inv.selectedSlot = maceSlot;
+            if (inv.getSelectedSlot() != maceSlot) {
+                inv.setSelectedSlot(maceSlot);
             }
 
-            // Cek cooldown
             if (player.getAttackCooldownProgress(0.5f) < 1.0f) return;
             if (client.attackCooldown > 0) return;
 
