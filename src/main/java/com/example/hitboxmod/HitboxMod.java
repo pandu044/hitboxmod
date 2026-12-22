@@ -47,29 +47,24 @@ public class HitboxMod implements ClientModInitializer {
 
             if (client.player == null) return;
 
-            // Auto Totem
             if (HitboxConfig.autoTotem) {
                 handleAutoTotem(client);
             }
 
-            // Reach
             double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
             var inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
             if (inst != null && inst.getValue() != reach) {
                 inst.setBaseValue(reach);
             }
 
-            // Kill Aura
             if (HitboxConfig.killAura && HitboxConfig.enabled) {
                 handleKillAura(client);
             }
 
-            // Auto Mace
             if (HitboxConfig.autoMace) {
                 handleAutoMace(client);
             }
 
-            // Spear Boost
             if (HitboxConfig.spearBoost) {
                 handleSpearBoost(client);
             }
@@ -123,29 +118,32 @@ public class HitboxMod implements ClientModInitializer {
         });
     }
 
-    // ==================== SPEAR BOOST ====================
     private void handleSpearBoost(MinecraftClient client) {
         if (client.player == null) return;
 
-        // Cek apakah lagi pegang spear
         ItemStack main = client.player.getMainHandStack();
-        if (!main.isOf(Items.SPEAR)) return;
+        if (!isSpear(main)) return;
 
-        // Reset cooldown supaya bisa spam left click
+        // Reset cooldown supaya bisa spam jab / lunge
         client.attackCooldown = 0;
-        client.player.resetLastAttackedTicks();
     }
 
-    // ==================== AUTO MACE ====================
+    private boolean isSpear(ItemStack stack) {
+        return stack.isOf(Items.WOODEN_SPEAR)
+                || stack.isOf(Items.STONE_SPEAR)
+                || stack.isOf(Items.COPPER_SPEAR)
+                || stack.isOf(Items.IRON_SPEAR)
+                || stack.isOf(Items.GOLDEN_SPEAR)
+                || stack.isOf(Items.DIAMOND_SPEAR)
+                || stack.isOf(Items.NETHERITE_SPEAR);
+    }
+
     private void handleAutoMace(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
 
         ClientPlayerEntity player = client.player;
-
-        // Harus di udara
         if (player.isOnGround()) return;
 
-        // Cari mace di hotbar (0-8)
         int maceSlot = -1;
         PlayerInventory inv = player.getInventory();
         for (int i = 0; i < 9; i++) {
@@ -158,7 +156,6 @@ public class HitboxMod implements ClientModInitializer {
 
         if (maceSlot == -1) return;
 
-        // Cari player terdekat
         Entity nearestPlayer = null;
         double nearestDist = Double.MAX_VALUE;
         Vec3d myPos = player.getEntityPos();
@@ -177,7 +174,6 @@ public class HitboxMod implements ClientModInitializer {
 
         if (nearestPlayer == null) return;
 
-        // Jarak <= maceSwitchDistance → switch ke mace
         if (nearestDist <= HitboxConfig.maceSwitchDistance) {
             if (inv.getSelectedSlot() != maceSlot) {
                 previousSlot = inv.getSelectedSlot();
@@ -185,7 +181,6 @@ public class HitboxMod implements ClientModInitializer {
             }
         }
 
-        // Sudah dekat → serang
         double attackReach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
         if (nearestDist <= attackReach + 1.0) {
             if (inv.getSelectedSlot() != maceSlot) {
@@ -201,7 +196,6 @@ public class HitboxMod implements ClientModInitializer {
         }
     }
 
-    // ==================== KILL AURA ====================
     private void handleKillAura(MinecraftClient client) {
         if (client.player == null || client.interactionManager == null || client.world == null) return;
         if (client.player.getAttackCooldownProgress(0.5f) < 1.0f) return;
@@ -220,7 +214,6 @@ public class HitboxMod implements ClientModInitializer {
             if (e == player.getVehicle()) continue;
 
             if (HitboxConfig.killAuraPlayersOnly && !(e instanceof PlayerEntity)) continue;
-
             if (e instanceof PlayerEntity other && other.isSpectator()) continue;
 
             double boxDist = Math.sqrt(e.getBoundingBox().squaredMagnitude(eye));
@@ -238,7 +231,6 @@ public class HitboxMod implements ClientModInitializer {
         client.attackCooldown = 10;
     }
 
-    // ==================== AUTO TOTEM ====================
     private void handleAutoTotem(MinecraftClient client) {
         if (client.player == null || client.interactionManager == null) return;
 
