@@ -47,22 +47,31 @@ public class HitboxMod implements ClientModInitializer {
 
             if (client.player == null) return;
 
+            // Auto Totem
             if (HitboxConfig.autoTotem) {
                 handleAutoTotem(client);
             }
 
+            // Reach
             double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
             var inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
             if (inst != null && inst.getValue() != reach) {
                 inst.setBaseValue(reach);
             }
 
+            // Kill Aura
             if (HitboxConfig.killAura && HitboxConfig.enabled) {
                 handleKillAura(client);
             }
 
+            // Auto Mace
             if (HitboxConfig.autoMace) {
                 handleAutoMace(client);
+            }
+
+            // Spear Boost
+            if (HitboxConfig.spearBoost) {
+                handleSpearBoost(client);
             }
         });
 
@@ -114,6 +123,20 @@ public class HitboxMod implements ClientModInitializer {
         });
     }
 
+    // ==================== SPEAR BOOST ====================
+    private void handleSpearBoost(MinecraftClient client) {
+        if (client.player == null) return;
+
+        // Cek apakah lagi pegang spear
+        ItemStack main = client.player.getMainHandStack();
+        if (!main.isOf(Items.SPEAR)) return;
+
+        // Reset cooldown supaya bisa spam left click
+        client.attackCooldown = 0;
+        client.player.resetLastAttackedTicks();
+    }
+
+    // ==================== AUTO MACE ====================
     private void handleAutoMace(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
 
@@ -178,6 +201,7 @@ public class HitboxMod implements ClientModInitializer {
         }
     }
 
+    // ==================== KILL AURA ====================
     private void handleKillAura(MinecraftClient client) {
         if (client.player == null || client.interactionManager == null || client.world == null) return;
         if (client.player.getAttackCooldownProgress(0.5f) < 1.0f) return;
@@ -214,6 +238,7 @@ public class HitboxMod implements ClientModInitializer {
         client.attackCooldown = 10;
     }
 
+    // ==================== AUTO TOTEM ====================
     private void handleAutoTotem(MinecraftClient client) {
         if (client.player == null || client.interactionManager == null) return;
 
