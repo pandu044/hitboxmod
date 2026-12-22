@@ -118,14 +118,16 @@ public class HitboxMod implements ClientModInitializer {
         });
     }
 
+    // ==================== SPEAR BOOST ====================
     private void handleSpearBoost(MinecraftClient client) {
         if (client.player == null) return;
 
         ItemStack main = client.player.getMainHandStack();
         if (!isSpear(main)) return;
 
-        // Reset cooldown supaya bisa spam jab / lunge
+        // Reset cooldown jab + Lunge
         client.attackCooldown = 0;
+        client.player.resetTicksSinceLastAttack();
     }
 
     private boolean isSpear(ItemStack stack) {
@@ -138,6 +140,7 @@ public class HitboxMod implements ClientModInitializer {
                 || stack.isOf(Items.NETHERITE_SPEAR);
     }
 
+    // ==================== AUTO MACE ====================
     private void handleAutoMace(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
 
@@ -196,6 +199,7 @@ public class HitboxMod implements ClientModInitializer {
         }
     }
 
+    // ==================== KILL AURA ====================
     private void handleKillAura(MinecraftClient client) {
         if (client.player == null || client.interactionManager == null || client.world == null) return;
         if (client.player.getAttackCooldownProgress(0.5f) < 1.0f) return;
@@ -231,6 +235,7 @@ public class HitboxMod implements ClientModInitializer {
         client.attackCooldown = 10;
     }
 
+    // ==================== AUTO TOTEM ====================
     private void handleAutoTotem(MinecraftClient client) {
         if (client.player == null || client.interactionManager == null) return;
 
