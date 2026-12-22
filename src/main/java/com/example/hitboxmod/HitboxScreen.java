@@ -24,7 +24,7 @@ public class HitboxScreen extends Screen {
 
         int leftX = this.width / 2 - btnW - colGap / 2;
         int rightX = this.width / 2 + colGap / 2;
-        int startY = this.height / 2 - 90;
+        int startY = this.height / 2 - 100;
 
         // ===== KOLOM KIRI: PVP =====
         this.addDrawableChild(ButtonWidget.builder(
@@ -59,12 +59,17 @@ public class HitboxScreen extends Screen {
             btn.setMessage(onOff("Auto Mace", HitboxConfig.autoMace));
         }).dimensions(rightX, startY + gap, btnW, 20).build());
 
-        // ===== SLIDER (full width di bawah) =====
+        this.addDrawableChild(ButtonWidget.builder(
+                onOff("Spear Boost", HitboxConfig.spearBoost), btn -> {
+            HitboxConfig.spearBoost = !HitboxConfig.spearBoost;
+            btn.setMessage(onOff("Spear Boost", HitboxConfig.spearBoost));
+        }).dimensions(rightX, startY + gap * 2, btnW, 20).build());
+
+        // ===== SLIDERS =====
         int sliderW = btnW * 2 + colGap;
         int sliderX = leftX;
         int sliderY = startY + gap * 3 + 12;
 
-        // Reach
         float range = HitboxConfig.MAX_REACH - HitboxConfig.MIN_REACH;
         this.addDrawableChild(new SliderWidget(sliderX, sliderY, sliderW, 20, Text.empty(),
                 (HitboxConfig.reach - HitboxConfig.MIN_REACH) / range) {
@@ -84,7 +89,6 @@ public class HitboxScreen extends Screen {
             }
         });
 
-        // Hitbox Size
         this.addDrawableChild(new SliderWidget(sliderX, sliderY + gap, sliderW, 20, Text.empty(),
                 HitboxConfig.extra / HitboxConfig.MAX_EXTRA) {
             {
@@ -102,7 +106,6 @@ public class HitboxScreen extends Screen {
             }
         });
 
-        // Mace Switch Distance
         this.addDrawableChild(new SliderWidget(sliderX, sliderY + gap * 2, sliderW, 20, Text.empty(),
                 (HitboxConfig.maceSwitchDistance - 5.0f) / 35.0f) {
             {
@@ -121,7 +124,6 @@ public class HitboxScreen extends Screen {
             }
         });
 
-        // Done
         this.addDrawableChild(ButtonWidget.builder(Text.literal("§l§aDone"), btn -> this.close())
                 .dimensions(sliderX, sliderY + gap * 3 + 10, sliderW, 22).build());
     }
@@ -131,12 +133,10 @@ public class HitboxScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
 
         int cx = this.width / 2;
-        int top = this.height / 2 - 118;
+        int top = this.height / 2 - 128;
 
-        // Title
         context.drawCenteredTextWithShadow(this.textRenderer, this.title, cx, top, 0xFFFFFF);
 
-        // Column headers
         int leftX = this.width / 2 - 140 - 10;
         int rightX = this.width / 2 + 10;
 
