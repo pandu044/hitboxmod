@@ -17,5 +17,8 @@ public class HitboxConfig {
 
     // Auto Mace
     public static boolean autoMace = false;
-    public static float maceSwitchDistance = 20.0f; // jarak mulai switch ke mace
+    public static float maceSwitchDistance = 20.0f;
+
+    // Spear Boost
+    public static boolean spearBoost = false;
 }
