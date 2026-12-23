@@ -1,167 +1,212 @@
 package com.example.hitboxmod;
 
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Vec3d;
+import org.lwjgl.glfw.GLFW;
 
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
+import java.util.Optional;
 
-public class HitboxScreen extends Screen {
-
-    public HitboxScreen() {
-        super(Text.literal("Hitbox Mod"));
-    }
-
-    @Override
-    protected void init() {
-        int cx = this.width / 2;
-        int top = this.height / 2 - 100;
-        int leftX = cx - 160;
-        int rightX = cx + 10;
-        int btnW = 150;
-        int btnH = 20;
-        int gap = 24;
-        int y;
-
-        // ===== PVP =====
-        y = top + 28;
-        this.addDrawableChild(new ToggleButton(leftX, y, btnW, btnH,
-                "Hitbox",
-                () -> HitboxConfig.enabled,
-                v -> HitboxConfig.enabled = v,
-                () -> this.client.setScreen(new HitboxSettingsScreen(this))
-        ));
-        y += gap;
-
-        this.addDrawableChild(new ToggleButton(leftX, y, btnW, btnH,
-                "Kill Aura",
-                () -> HitboxConfig.killAura,
-                v -> HitboxConfig.killAura = v,
-                null
-        ));
-        y += gap;
-
-        this.addDrawableChild(new ToggleButton(leftX, y, btnW, btnH,
-                "Target Players",
-                () -> HitboxConfig.killAuraPlayersOnly,
-                v -> HitboxConfig.killAuraPlayersOnly = v,
-                null
-        ));
-
-        // ===== PLAYER =====
-        y = top + 28;
-        this.addDrawableChild(new ToggleButton(rightX, y, btnW, btnH,
-                "Auto Totem",
-                () -> HitboxConfig.autoTotem,
-                v -> HitboxConfig.autoTotem = v,
-                null
-        ));
-        y += gap;
-
-        this.addDrawableChild(new ToggleButton(rightX, y, btnW, btnH,
-                "Auto Mace",
-                () -> HitboxConfig.autoMace,
-                v -> HitboxConfig.autoMace = v,
-                () -> this.client.setScreen(new MaceSettingsScreen(this))
-        ));
-        y += gap;
-
-        this.addDrawableChild(new ToggleButton(rightX, y, btnW, btnH,
-                "Spear Boost",
-                () -> HitboxConfig.spearBoost,
-                v -> HitboxConfig.spearBoost = v,
-                null
-        ));
-
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Close"), b -> this.close())
-                .dimensions(cx - 50, top + 180, 100, 20).build());
-    }
+public class HitboxMod implements ClientModInitializer {
+    public static KeyBinding openMenu;
+    private static int previousSlot = -1;
 
     @Override
-    public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
+    public void onInitializeClient() {
+        openMenu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.hitboxmod.menu",
+                InputUtil.Type.KEYSYM,
+                GLFW.GLFW_KEY_M,
+                KeyBinding.Category.create(Identifier.of("hitboxmod", "main"))
+        ));
 
-        int cx = this.width / 2;
-        int top = this.height / 2 - 100;
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openMenu.wasPressed()) {
+                if (client.currentScreen == null) {
+                    client.setScreen(new HitboxScreen());
+                }
+            }
+            if (client.player == null) return;
 
-        context.fill(cx - 175, top - 10, cx + 175, top + 210, 0xE0101018);
-        context.fill(cx - 175, top - 10, cx + 175, top - 9, 0xFF3A3A50);
-        context.fill(cx - 175, top + 209, cx + 175, top + 210, 0xFF3A3A50);
-        context.fill(cx - 175, top - 10, cx - 174, top + 210, 0xFF3A3A50);
-        context.fill(cx + 174, top - 10, cx + 175, top + 210, 0xFF3A3A50);
+            try { if (HitboxConfig.autoTotem) handleAutoTotem(client); } catch (Exception ignored) {}
+            try {
+                double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
+                var inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
+                if (inst != null && inst.getValue() != reach) inst.setBaseValue(reach);
+            } catch (Exception ignored) {}
+            try { if (HitboxConfig.killAura && HitboxConfig.enabled) handleKillAura(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.autoMace) handleAutoMace(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.spearBoost) handleSpearBoost(client); } catch (Exception ignored) {}
+        });
 
-        context.drawCenteredTextWithShadow(this.textRenderer, "§f§lHITBOX MOD", cx, top, 0xFFFFFF);
-        context.drawTextWithShadow(this.textRenderer, "§6§lPVP", cx - 160, top + 14, 0xFFFFFF);
-        context.drawTextWithShadow(this.textRenderer, "§b§lPLAYER", cx + 10, top + 14, 0xFFFFFF);
-        context.fill(cx - 1, top + 24, cx + 1, top + 160, 0xFF3A3A50);
+        ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> {
+            try {
+                if (!HitboxConfig.enabled || clickCount == 0 || client.attackCooldown > 0) return false;
+                if (client.world == null || client.interactionManager == null) return false;
+                HitResult cross = client.crosshairTarget;
+                if (cross != null && cross.getType() == HitResult.Type.ENTITY) return false;
 
-        context.drawCenteredTextWithShadow(this.textRenderer,
-                "§7Klik kiri: ON/OFF  |  Klik kanan: Setting", cx, top + 195, 0xAAAAAA);
+                Vec3d eye = player.getEyePos();
+                Vec3d look = player.getRotationVec(1.0f);
+                double reach = HitboxConfig.reach;
+                Vec3d end = eye.add(look.multiply(reach));
 
-        super.render(context, mouseX, mouseY, delta);
-    }
+                double blockDist = Double.MAX_VALUE;
+                if (cross != null && cross.getType() == HitResult.Type.BLOCK) {
+                    blockDist = cross.getPos().distanceTo(eye);
+                }
 
-    @Override
-    public boolean shouldPause() {
-        return false;
-    }
+                Entity best = null;
+                double bestDist = Double.MAX_VALUE;
+                for (Entity e : client.world.getEntities()) {
+                    if (!(e instanceof LivingEntity) || e == player || !e.isAlive() || e.isRemoved()) continue;
+                    if (e == player.getVehicle()) continue;
+                    Optional<Vec3d> hit = e.getBoundingBox().raycast(eye, end);
+                    if (hit.isEmpty()) continue;
+                    double d = hit.get().distanceTo(eye);
+                    if (d < bestDist && d <= reach) {
+                        bestDist = d;
+                        best = e;
+                    }
+                }
+                if (best == null || bestDist >= blockDist) return false;
 
-    private static class ToggleButton extends ButtonWidget {
-        private final BooleanSupplier getter;
-        private final Consumer<Boolean> setter;
-        private final Runnable onRightClick;
-        private final String name;
-
-        public ToggleButton(int x, int y, int w, int h, String name,
-                            BooleanSupplier getter,
-                            Consumer<Boolean> setter,
-                            Runnable onRightClick) {
-            super(x, y, w, h, Text.literal(""), b -> {}, DEFAULT_NARRATION_SUPPLIER);
-            this.name = name;
-            this.getter = getter;
-            this.setter = setter;
-            this.onRightClick = onRightClick;
-            refreshMessage();
-        }
-
-        private void refreshMessage() {
-            boolean on = getter.getAsBoolean();
-            setMessage(Text.literal(on
-                    ? "§a" + name + " §7[§aON§7]"
-                    : "§c" + name + " §7[§cOFF§7]"));
-        }
-
-        @Override
-        public void onPress() {
-            setter.accept(!getter.getAsBoolean());
-            refreshMessage();
-        }
-
-        @Override
-        public boolean mouseClicked(double mouseX, double mouseY, int button) {
-            if (!this.active || !this.visible) return false;
-            if (mouseX < this.getX() || mouseY < this.getY()
-                    || mouseX >= this.getX() + this.getWidth()
-                    || mouseY >= this.getY() + this.getHeight()) {
+                client.interactionManager.attackEntity(player, best);
+                player.swingHand(Hand.MAIN_HAND);
+                client.attackCooldown = 10;
+                return true;
+            } catch (Exception e) {
                 return false;
             }
+        });
+    }
 
-            if (button == 0) {
-                this.playDownSound(MinecraftClient.getInstance().getSoundManager());
-                onPress();
-                return true;
+    private void handleSpearBoost(MinecraftClient client) {
+        if (client.player == null) return;
+        ItemStack main = client.player.getMainHandStack();
+        if (!isSpear(main)) return;
+        client.attackCooldown = 0;
+        try { client.player.resetTicksSinceLastAttack(); } catch (Throwable ignored) {}
+    }
+
+    private boolean isSpear(ItemStack stack) {
+        return stack.isOf(Items.WOODEN_SPEAR)
+                || stack.isOf(Items.STONE_SPEAR)
+                || stack.isOf(Items.COPPER_SPEAR)
+                || stack.isOf(Items.IRON_SPEAR)
+                || stack.isOf(Items.GOLDEN_SPEAR)
+                || stack.isOf(Items.DIAMOND_SPEAR)
+                || stack.isOf(Items.NETHERITE_SPEAR);
+    }
+
+    private void handleAutoMace(MinecraftClient client) {
+        if (client.player == null || client.world == null || client.interactionManager == null) return;
+        ClientPlayerEntity player = client.player;
+        if (player.isOnGround()) return;
+
+        PlayerInventory inv = player.getInventory();
+        int maceSlot = -1;
+        for (int i = 0; i < 9; i++) {
+            if (inv.getStack(i).isOf(Items.MACE)) {
+                maceSlot = i;
+                break;
             }
-
-            if (button == 1 && onRightClick != null) {
-                this.playDownSound(MinecraftClient.getInstance().getSoundManager());
-                onRightClick.run();
-                return true;
-            }
-
-            return false;
         }
+        if (maceSlot == -1) return;
+
+        Entity nearest = null;
+        double nearestDist = Double.MAX_VALUE;
+        Vec3d myPos = player.getEntityPos();
+        for (Entity e : client.world.getEntities()) {
+            if (!(e instanceof PlayerEntity other)) continue;
+            if (other == player || !other.isAlive() || other.isRemoved() || other.isSpectator()) continue;
+            double dist = myPos.distanceTo(other.getEntityPos());
+            if (dist < nearestDist) {
+                nearestDist = dist;
+                nearest = other;
+            }
+        }
+        if (nearest == null) return;
+
+        if (nearestDist <= HitboxConfig.maceSwitchDistance && inv.getSelectedSlot() != maceSlot) {
+            previousSlot = inv.getSelectedSlot();
+            inv.setSelectedSlot(maceSlot);
+        }
+
+        double attackReach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
+        if (nearestDist <= attackReach + 1.0) {
+            if (inv.getSelectedSlot() != maceSlot) inv.setSelectedSlot(maceSlot);
+            if (player.getAttackCooldownProgress(0.5f) < 1.0f || client.attackCooldown > 0) return;
+            client.interactionManager.attackEntity(player, nearest);
+            player.swingHand(Hand.MAIN_HAND);
+            client.attackCooldown = 10;
+        }
+    }
+
+    private void handleKillAura(MinecraftClient client) {
+        if (client.player == null || client.interactionManager == null || client.world == null) return;
+        if (client.player.getAttackCooldownProgress(0.5f) < 1.0f || client.attackCooldown > 0) return;
+
+        ClientPlayerEntity player = client.player;
+        double reachSq = HitboxConfig.reach * HitboxConfig.reach;
+        Entity best = null;
+        double bestDistSq = Double.MAX_VALUE;
+
+        for (Entity e : client.world.getEntities()) {
+            if (!(e instanceof LivingEntity)) continue;
+            if (e == player || !e.isAlive() || e.isRemoved() || e == player.getVehicle()) continue;
+            if (HitboxConfig.killAuraPlayersOnly && !(e instanceof PlayerEntity)) continue;
+            if (e instanceof PlayerEntity p && p.isSpectator()) continue;
+            double distSq = player.squaredDistanceTo(e);
+            if (distSq <= reachSq && distSq < bestDistSq) {
+                bestDistSq = distSq;
+                best = e;
+            }
+        }
+        if (best == null) return;
+        client.interactionManager.attackEntity(player, best);
+        player.swingHand(Hand.MAIN_HAND);
+        client.attackCooldown = 10;
+    }
+
+    private void handleAutoTotem(MinecraftClient client) {
+        if (client.player == null || client.interactionManager == null) return;
+        if (client.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) return;
+
+        PlayerInventory inv = client.player.getInventory();
+        int totemSlot = -1;
+        for (int i = 0; i < 36; i++) {
+            if (inv.getStack(i).isOf(Items.TOTEM_OF_UNDYING)) {
+                totemSlot = i;
+                break;
+            }
+        }
+        if (totemSlot == -1) return;
+
+        int containerSlot = totemSlot < 9 ? totemSlot + 36 : totemSlot;
+        client.interactionManager.clickSlot(
+                client.player.playerScreenHandler.syncId,
+                containerSlot,
+                40,
+                SlotActionType.SWAP,
+                client.player
+        );
     }
 }
