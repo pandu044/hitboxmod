@@ -47,74 +47,89 @@ public class HitboxMod implements ClientModInitializer {
 
             if (client.player == null) return;
 
-            if (HitboxConfig.autoTotem) {
-                handleAutoTotem(client);
-            }
+            // Tiap fitur dibungkus try-catch biar satu error tidak matikan semua
+            try {
+                if (HitboxConfig.autoTotem) {
+                    handleAutoTotem(client);
+                }
+            } catch (Exception ignored) {}
 
-            double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
-            var inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
-            if (inst != null && inst.getValue() != reach) {
-                inst.setBaseValue(reach);
-            }
+            try {
+                double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
+                var inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
+                if (inst != null && inst.getValue() != reach) {
+                    inst.setBaseValue(reach);
+                }
+            } catch (Exception ignored) {}
 
-            if (HitboxConfig.killAura && HitboxConfig.enabled) {
-                handleKillAura(client);
-            }
+            try {
+                if (HitboxConfig.killAura && HitboxConfig.enabled) {
+                    handleKillAura(client);
+                }
+            } catch (Exception ignored) {}
 
-            if (HitboxConfig.autoMace) {
-                handleAutoMace(client);
-            }
+            try {
+                if (HitboxConfig.autoMace) {
+                    handleAutoMace(client);
+                }
+            } catch (Exception ignored) {}
 
-            if (HitboxConfig.spearBoost) {
-                handleSpearBoost(client);
-            }
+            try {
+                if (HitboxConfig.spearBoost) {
+                    handleSpearBoost(client);
+                }
+            } catch (Exception ignored) {}
         });
 
         ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> {
-            if (!HitboxConfig.enabled) return false;
-            if (clickCount == 0) return false;
-            if (client.attackCooldown > 0) return false;
-            if (client.world == null || client.interactionManager == null) return false;
+            try {
+                if (!HitboxConfig.enabled) return false;
+                if (clickCount == 0) return false;
+                if (client.attackCooldown > 0) return false;
+                if (client.world == null || client.interactionManager == null) return false;
 
-            HitResult cross = client.crosshairTarget;
-            if (cross != null && cross.getType() == HitResult.Type.ENTITY) {
+                HitResult cross = client.crosshairTarget;
+                if (cross != null && cross.getType() == HitResult.Type.ENTITY) {
+                    return false;
+                }
+
+                Vec3d eye = player.getEyePos();
+                Vec3d look = player.getRotationVec(1.0f);
+                double reach = HitboxConfig.reach;
+                Vec3d end = eye.add(look.multiply(reach));
+
+                double blockDist = Double.MAX_VALUE;
+                if (cross != null && cross.getType() == HitResult.Type.BLOCK) {
+                    blockDist = cross.getPos().distanceTo(eye);
+                }
+
+                Entity best = null;
+                double bestDist = Double.MAX_VALUE;
+
+                for (Entity e : client.world.getEntities()) {
+                    if (!(e instanceof LivingEntity) || e == player || !e.isAlive() || e.isRemoved()) continue;
+                    if (e == player.getVehicle()) continue;
+
+                    Optional<Vec3d> hit = e.getBoundingBox().raycast(eye, end);
+                    if (hit.isEmpty()) continue;
+
+                    double d = hit.get().distanceTo(eye);
+                    if (d < bestDist && d <= reach) {
+                        bestDist = d;
+                        best = e;
+                    }
+                }
+
+                if (best == null || bestDist >= blockDist) return false;
+
+                client.interactionManager.attackEntity(player, best);
+                player.swingHand(Hand.MAIN_HAND);
+                client.attackCooldown = 10;
+
+                return true;
+            } catch (Exception e) {
                 return false;
             }
-
-            Vec3d eye = player.getEyePos();
-            Vec3d look = player.getRotationVec(1.0f);
-            double reach = HitboxConfig.reach;
-            Vec3d end = eye.add(look.multiply(reach));
-
-            double blockDist = Double.MAX_VALUE;
-            if (cross != null && cross.getType() == HitResult.Type.BLOCK) {
-                blockDist = cross.getPos().distanceTo(eye);
-            }
-
-            Entity best = null;
-            double bestDist = Double.MAX_VALUE;
-
-            for (Entity e : client.world.getEntities()) {
-                if (!(e instanceof LivingEntity) || e == player || !e.isAlive() || e.isRemoved()) continue;
-                if (e == player.getVehicle()) continue;
-
-                Optional<Vec3d> hit = e.getBoundingBox().raycast(eye, end);
-                if (hit.isEmpty()) continue;
-
-                double d = hit.get().distanceTo(eye);
-                if (d < bestDist && d <= reach) {
-                    bestDist = d;
-                    best = e;
-                }
-            }
-
-            if (best == null || bestDist >= blockDist) return false;
-
-            client.interactionManager.attackEntity(player, best);
-            player.swingHand(Hand.MAIN_HAND);
-            client.attackCooldown = 10;
-
-            return true;
         });
     }
 
@@ -125,9 +140,11 @@ public class HitboxMod implements ClientModInitializer {
         ItemStack main = client.player.getMainHandStack();
         if (!isSpear(main)) return;
 
-        // Reset cooldown jab + Lunge
         client.attackCooldown = 0;
-        client.player.resetTicksSinceLastAttack();
+
+        try {
+            client.player.resetTicksSinceLastAttack();
+        } catch (Throwable ignored) {}
     }
 
     private boolean isSpear(ItemStack stack) {
