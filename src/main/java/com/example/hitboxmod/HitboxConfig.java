@@ -1,24 +1,19 @@
 package com.example.hitboxmod;
 
 public class HitboxConfig {
-    public static final float MAX_EXTRA = 3.0f;
-    public static final float MIN_REACH = 3.0f;
-    public static final float MAX_REACH = 10.0f;
+    public static boolean enabled = false;
+    public static double reach = 3.0;
+    public static double extra = 0.0;
+    public static final double MIN_REACH = 3.0;
+    public static final double MAX_REACH = 10.0;
+    public static final double MAX_EXTRA = 3.0;
 
-    public static boolean enabled = true;
-    public static float extra = 0.5f;
-    public static float reach = 6.0f;
-
-    public static boolean autoTotem = true;
-
-    // Kill Aura
     public static boolean killAura = false;
     public static boolean killAuraPlayersOnly = true;
 
-    // Auto Mace
+    public static boolean autoTotem = false;
     public static boolean autoMace = false;
-    public static float maceSwitchDistance = 20.0f;
+    public static double maceSwitchDistance = 20.0;
 
-    // Spear Boost
     public static boolean spearBoost = false;
 }
