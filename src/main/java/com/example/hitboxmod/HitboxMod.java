@@ -43,41 +43,23 @@ public class HitboxMod implements ClientModInitializer {
                     client.setScreen(new HitboxScreen());
                 }
             }
-
             if (client.player == null) return;
 
-            try {
-                if (HitboxConfig.autoTotem) handleAutoTotem(client);
-            } catch (Exception ignored) {}
-
+            try { if (HitboxConfig.autoTotem) handleAutoTotem(client); } catch (Exception ignored) {}
             try {
                 double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
                 var inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
-                if (inst != null && inst.getValue() != reach) {
-                    inst.setBaseValue(reach);
-                }
+                if (inst != null && inst.getValue() != reach) inst.setBaseValue(reach);
             } catch (Exception ignored) {}
-
-            try {
-                if (HitboxConfig.killAura && HitboxConfig.enabled) handleKillAura(client);
-            } catch (Exception ignored) {}
-
-            try {
-                if (HitboxConfig.autoMace) handleAutoMace(client);
-            } catch (Exception ignored) {}
-
-            try {
-                if (HitboxConfig.spearBoost) handleSpearBoost(client);
-            } catch (Exception ignored) {}
+            try { if (HitboxConfig.killAura && HitboxConfig.enabled) handleKillAura(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.autoMace) handleAutoMace(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.spearBoost) handleSpearBoost(client); } catch (Exception ignored) {}
         });
 
         ClientPreAttackCallback.EVENT.register((client, player, clickCount) -> {
             try {
-                if (!HitboxConfig.enabled) return false;
-                if (clickCount == 0) return false;
-                if (client.attackCooldown > 0) return false;
+                if (!HitboxConfig.enabled || clickCount == 0 || client.attackCooldown > 0) return false;
                 if (client.world == null || client.interactionManager == null) return false;
-
                 HitResult cross = client.crosshairTarget;
                 if (cross != null && cross.getType() == HitResult.Type.ENTITY) return false;
 
@@ -93,21 +75,17 @@ public class HitboxMod implements ClientModInitializer {
 
                 Entity best = null;
                 double bestDist = Double.MAX_VALUE;
-
                 for (Entity e : client.world.getEntities()) {
                     if (!(e instanceof LivingEntity) || e == player || !e.isAlive() || e.isRemoved()) continue;
                     if (e == player.getVehicle()) continue;
-
                     Optional<Vec3d> hit = e.getBoundingBox().raycast(eye, end);
                     if (hit.isEmpty()) continue;
-
                     double d = hit.get().distanceTo(eye);
                     if (d < bestDist && d <= reach) {
                         bestDist = d;
                         best = e;
                     }
                 }
-
                 if (best == null || bestDist >= blockDist) return false;
 
                 client.interactionManager.attackEntity(player, best);
@@ -125,9 +103,7 @@ public class HitboxMod implements ClientModInitializer {
         ItemStack main = client.player.getMainHandStack();
         if (!isSpear(main)) return;
         client.attackCooldown = 0;
-        try {
-            client.player.resetTicksSinceLastAttack();
-        } catch (Throwable ignored) {}
+        try { client.player.resetTicksSinceLastAttack(); } catch (Throwable ignored) {}
     }
 
     private boolean isSpear(ItemStack stack) {
@@ -145,8 +121,8 @@ public class HitboxMod implements ClientModInitializer {
         ClientPlayerEntity player = client.player;
         if (player.isOnGround()) return;
 
-        int maceSlot = -1;
         PlayerInventory inv = player.getInventory();
+        int maceSlot = -1;
         for (int i = 0; i < 9; i++) {
             if (inv.getStack(i).isOf(Items.MACE)) {
                 maceSlot = i;
@@ -155,34 +131,30 @@ public class HitboxMod implements ClientModInitializer {
         }
         if (maceSlot == -1) return;
 
-        Entity nearestPlayer = null;
+        Entity nearest = null;
         double nearestDist = Double.MAX_VALUE;
         Vec3d myPos = player.getEntityPos();
-
         for (Entity e : client.world.getEntities()) {
             if (!(e instanceof PlayerEntity other)) continue;
             if (other == player || !other.isAlive() || other.isRemoved() || other.isSpectator()) continue;
             double dist = myPos.distanceTo(other.getEntityPos());
             if (dist < nearestDist) {
                 nearestDist = dist;
-                nearestPlayer = other;
+                nearest = other;
             }
         }
-        if (nearestPlayer == null) return;
+        if (nearest == null) return;
 
-        if (nearestDist <= HitboxConfig.maceSwitchDistance) {
-            if (inv.getSelectedSlot() != maceSlot) {
-                previousSlot = inv.getSelectedSlot();
-                inv.setSelectedSlot(maceSlot);
-            }
+        if (nearestDist <= HitboxConfig.maceSwitchDistance && inv.getSelectedSlot() != maceSlot) {
+            previousSlot = inv.getSelectedSlot();
+            inv.setSelectedSlot(maceSlot);
         }
 
         double attackReach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
         if (nearestDist <= attackReach + 1.0) {
             if (inv.getSelectedSlot() != maceSlot) inv.setSelectedSlot(maceSlot);
-            if (player.getAttackCooldownProgress(0.5f) < 1.0f) return;
-            if (client.attackCooldown > 0) return;
-            client.interactionManager.attackEntity(player, nearestPlayer);
+            if (player.getAttackCooldownProgress(0.5f) < 1.0f || client.attackCooldown > 0) return;
+            client.interactionManager.attackEntity(player, nearest);
             player.swingHand(Hand.MAIN_HAND);
             client.attackCooldown = 10;
         }
@@ -190,29 +162,24 @@ public class HitboxMod implements ClientModInitializer {
 
     private void handleKillAura(MinecraftClient client) {
         if (client.player == null || client.interactionManager == null || client.world == null) return;
-        if (client.player.getAttackCooldownProgress(0.5f) < 1.0f) return;
-        if (client.attackCooldown > 0) return;
+        if (client.player.getAttackCooldownProgress(0.5f) < 1.0f || client.attackCooldown > 0) return;
 
         ClientPlayerEntity player = client.player;
         double reachSq = HitboxConfig.reach * HitboxConfig.reach;
-
         Entity best = null;
         double bestDistSq = Double.MAX_VALUE;
 
         for (Entity e : client.world.getEntities()) {
             if (!(e instanceof LivingEntity)) continue;
-            if (e == player || !e.isAlive() || e.isRemoved()) continue;
-            if (e == player.getVehicle()) continue;
+            if (e == player || !e.isAlive() || e.isRemoved() || e == player.getVehicle()) continue;
             if (HitboxConfig.killAuraPlayersOnly && !(e instanceof PlayerEntity)) continue;
-            if (e instanceof PlayerEntity other && other.isSpectator()) continue;
-
+            if (e instanceof PlayerEntity p && p.isSpectator()) continue;
             double distSq = player.squaredDistanceTo(e);
             if (distSq <= reachSq && distSq < bestDistSq) {
                 bestDistSq = distSq;
                 best = e;
             }
         }
-
         if (best == null) return;
         client.interactionManager.attackEntity(player, best);
         player.swingHand(Hand.MAIN_HAND);
@@ -235,14 +202,6 @@ public class HitboxMod implements ClientModInitializer {
 
         int containerSlot = totemSlot < 9 ? totemSlot + 36 : totemSlot;
         client.interactionManager.clickSlot(
-                client.player.playerScreenHandler.syncId,
-                containerSlot,
-                40,
-                SlotActionType.SWAP,
-                client.player
-        );
-    }
-}nager.clickSlot(
                 client.player.playerScreenHandler.syncId,
                 containerSlot,
                 40,
