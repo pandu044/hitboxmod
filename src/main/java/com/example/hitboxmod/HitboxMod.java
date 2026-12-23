@@ -26,7 +26,6 @@ import java.util.Optional;
 
 public class HitboxMod implements ClientModInitializer {
     public static KeyBinding openMenu;
-
     private static int previousSlot = -1;
 
     @Override
@@ -48,9 +47,7 @@ public class HitboxMod implements ClientModInitializer {
             if (client.player == null) return;
 
             try {
-                if (HitboxConfig.autoTotem) {
-                    handleAutoTotem(client);
-                }
+                if (HitboxConfig.autoTotem) handleAutoTotem(client);
             } catch (Exception ignored) {}
 
             try {
@@ -62,21 +59,15 @@ public class HitboxMod implements ClientModInitializer {
             } catch (Exception ignored) {}
 
             try {
-                if (HitboxConfig.killAura && HitboxConfig.enabled) {
-                    handleKillAura(client);
-                }
+                if (HitboxConfig.killAura && HitboxConfig.enabled) handleKillAura(client);
             } catch (Exception ignored) {}
 
             try {
-                if (HitboxConfig.autoMace) {
-                    handleAutoMace(client);
-                }
+                if (HitboxConfig.autoMace) handleAutoMace(client);
             } catch (Exception ignored) {}
 
             try {
-                if (HitboxConfig.spearBoost) {
-                    handleSpearBoost(client);
-                }
+                if (HitboxConfig.spearBoost) handleSpearBoost(client);
             } catch (Exception ignored) {}
         });
 
@@ -88,9 +79,7 @@ public class HitboxMod implements ClientModInitializer {
                 if (client.world == null || client.interactionManager == null) return false;
 
                 HitResult cross = client.crosshairTarget;
-                if (cross != null && cross.getType() == HitResult.Type.ENTITY) {
-                    return false;
-                }
+                if (cross != null && cross.getType() == HitResult.Type.ENTITY) return false;
 
                 Vec3d eye = player.getEyePos();
                 Vec3d look = player.getRotationVec(1.0f);
@@ -124,7 +113,6 @@ public class HitboxMod implements ClientModInitializer {
                 client.interactionManager.attackEntity(player, best);
                 player.swingHand(Hand.MAIN_HAND);
                 client.attackCooldown = 10;
-
                 return true;
             } catch (Exception e) {
                 return false;
@@ -134,12 +122,9 @@ public class HitboxMod implements ClientModInitializer {
 
     private void handleSpearBoost(MinecraftClient client) {
         if (client.player == null) return;
-
         ItemStack main = client.player.getMainHandStack();
         if (!isSpear(main)) return;
-
         client.attackCooldown = 0;
-
         try {
             client.player.resetTicksSinceLastAttack();
         } catch (Throwable ignored) {}
@@ -157,20 +142,17 @@ public class HitboxMod implements ClientModInitializer {
 
     private void handleAutoMace(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
-
         ClientPlayerEntity player = client.player;
         if (player.isOnGround()) return;
 
         int maceSlot = -1;
         PlayerInventory inv = player.getInventory();
         for (int i = 0; i < 9; i++) {
-            ItemStack stack = inv.getStack(i);
-            if (stack.isOf(Items.MACE)) {
+            if (inv.getStack(i).isOf(Items.MACE)) {
                 maceSlot = i;
                 break;
             }
         }
-
         if (maceSlot == -1) return;
 
         Entity nearestPlayer = null;
@@ -179,16 +161,13 @@ public class HitboxMod implements ClientModInitializer {
 
         for (Entity e : client.world.getEntities()) {
             if (!(e instanceof PlayerEntity other)) continue;
-            if (other == player || !other.isAlive() || other.isRemoved()) continue;
-            if (other.isSpectator()) continue;
-
+            if (other == player || !other.isAlive() || other.isRemoved() || other.isSpectator()) continue;
             double dist = myPos.distanceTo(other.getEntityPos());
             if (dist < nearestDist) {
                 nearestDist = dist;
                 nearestPlayer = other;
             }
         }
-
         if (nearestPlayer == null) return;
 
         if (nearestDist <= HitboxConfig.maceSwitchDistance) {
@@ -200,13 +179,9 @@ public class HitboxMod implements ClientModInitializer {
 
         double attackReach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
         if (nearestDist <= attackReach + 1.0) {
-            if (inv.getSelectedSlot() != maceSlot) {
-                inv.setSelectedSlot(maceSlot);
-            }
-
+            if (inv.getSelectedSlot() != maceSlot) inv.setSelectedSlot(maceSlot);
             if (player.getAttackCooldownProgress(0.5f) < 1.0f) return;
             if (client.attackCooldown > 0) return;
-
             client.interactionManager.attackEntity(player, nearestPlayer);
             player.swingHand(Hand.MAIN_HAND);
             client.attackCooldown = 10;
@@ -219,8 +194,7 @@ public class HitboxMod implements ClientModInitializer {
         if (client.attackCooldown > 0) return;
 
         ClientPlayerEntity player = client.player;
-        double reach = HitboxConfig.reach;
-        double reachSq = reach * reach;
+        double reachSq = HitboxConfig.reach * HitboxConfig.reach;
 
         Entity best = null;
         double bestDistSq = Double.MAX_VALUE;
@@ -229,7 +203,6 @@ public class HitboxMod implements ClientModInitializer {
             if (!(e instanceof LivingEntity)) continue;
             if (e == player || !e.isAlive() || e.isRemoved()) continue;
             if (e == player.getVehicle()) continue;
-
             if (HitboxConfig.killAuraPlayersOnly && !(e instanceof PlayerEntity)) continue;
             if (e instanceof PlayerEntity other && other.isSpectator()) continue;
 
@@ -241,7 +214,6 @@ public class HitboxMod implements ClientModInitializer {
         }
 
         if (best == null) return;
-
         client.interactionManager.attackEntity(player, best);
         player.swingHand(Hand.MAIN_HAND);
         client.attackCooldown = 10;
@@ -249,25 +221,19 @@ public class HitboxMod implements ClientModInitializer {
 
     private void handleAutoTotem(MinecraftClient client) {
         if (client.player == null || client.interactionManager == null) return;
-
-        ItemStack offhand = client.player.getOffHandStack();
-        if (offhand.isOf(Items.TOTEM_OF_UNDYING)) return;
+        if (client.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) return;
 
         PlayerInventory inv = client.player.getInventory();
-
         int totemSlot = -1;
         for (int i = 0; i < 36; i++) {
-            ItemStack stack = inv.getStack(i);
-            if (stack.isOf(Items.TOTEM_OF_UNDYING)) {
+            if (inv.getStack(i).isOf(Items.TOTEM_OF_UNDYING)) {
                 totemSlot = i;
                 break;
             }
         }
-
         if (totemSlot == -1) return;
 
         int containerSlot = totemSlot < 9 ? totemSlot + 36 : totemSlot;
-
         client.interactionManager.clickSlot(
                 client.player.playerScreenHandler.syncId,
                 containerSlot,
@@ -276,11 +242,7 @@ public class HitboxMod implements ClientModInitializer {
                 client.player
         );
     }
-}              class_1713.field_7791,
-                client.field_1724
-        );
-    }
-} client.interactionManager.clickSlot(
+}nager.clickSlot(
                 client.player.playerScreenHandler.syncId,
                 containerSlot,
                 40,
