@@ -1,12 +1,12 @@
 package com.example.hitboxmod;
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
@@ -41,7 +41,7 @@ public class EspBlockRenderer {
         double ay = eye.y - cam.y;
         double az = eye.z - cam.z;
 
-        VertexConsumer lines = consumers.getBuffer(RenderLayer.getLines());
+        VertexConsumer lines = consumers.getBuffer(RenderLayers.lines());
         Matrix4f matrix = matrices.peek().getPositionMatrix();
 
         for (int x = -range; x <= range; x++) {
@@ -65,7 +65,6 @@ public class EspBlockRenderer {
                     double cx = pos.getX() + 0.5 - cam.x;
                     double cy = pos.getY() + 0.5 - cam.y;
                     double cz = pos.getZ() + 0.5 - cam.z;
-
                     line(matrix, lines, ax, ay, az, cx, cy, cz, r, g, b, a);
                 }
             }
@@ -91,20 +90,16 @@ public class EspBlockRenderer {
         double x1 = pos.getX() - cam.x;
         double y1 = pos.getY() - cam.y;
         double z1 = pos.getZ() - cam.z;
-        double x2 = x1 + 1;
-        double y2 = y1 + 1;
-        double z2 = z1 + 1;
+        double x2 = x1 + 1, y2 = y1 + 1, z2 = z1 + 1;
 
         line(matrix, lines, x1, y1, z1, x2, y1, z1, r, g, b, a);
         line(matrix, lines, x2, y1, z1, x2, y1, z2, r, g, b, a);
         line(matrix, lines, x2, y1, z2, x1, y1, z2, r, g, b, a);
         line(matrix, lines, x1, y1, z2, x1, y1, z1, r, g, b, a);
-
         line(matrix, lines, x1, y2, z1, x2, y2, z1, r, g, b, a);
         line(matrix, lines, x2, y2, z1, x2, y2, z2, r, g, b, a);
         line(matrix, lines, x2, y2, z2, x1, y2, z2, r, g, b, a);
         line(matrix, lines, x1, y2, z2, x1, y2, z1, r, g, b, a);
-
         line(matrix, lines, x1, y1, z1, x1, y2, z1, r, g, b, a);
         line(matrix, lines, x2, y1, z1, x2, y2, z1, r, g, b, a);
         line(matrix, lines, x2, y1, z2, x2, y2, z2, r, g, b, a);
