@@ -80,7 +80,6 @@ public class EspBlockRenderer {
             }
         }
 
-        // urut dari terdekat
         CACHED.sort(Comparator.comparingDouble(EspEntry::dist));
     }
 
@@ -117,7 +116,6 @@ public class EspBlockRenderer {
             float pitch = client.player.getPitch();
             double fov = client.options.getFov().getValue();
 
-            // ===== 1) Kotak di world (proyeksi diperbaiki) =====
             for (EspEntry e : CACHED) {
                 Vec3d target = Vec3d.ofCenter(e.pos);
                 double dx = target.x - eye.x;
@@ -134,22 +132,18 @@ public class EspBlockRenderer {
                 int size = MathHelper.clamp((int) (80.0 / Math.max(e.dist, 1.0)), 5, 16);
                 int col = e.color | 0xFF000000;
 
-                // border saja (lebih rapi, tidak penuh layar)
                 context.fill(sx - size, sy - size, sx + size, sy - size + 1, col);
                 context.fill(sx - size, sy + size - 1, sx + size, sy + size, col);
                 context.fill(sx - size, sy - size, sx - size + 1, sy + size, col);
                 context.fill(sx + size - 1, sy - size, sx + size, sy + size, col);
-
-                // titik tengah
                 context.fill(sx - 1, sy - 1, sx + 1, sy + 1, col);
             }
 
-            // ===== 2) Daftar kiri atas (selalu akurat) =====
             int listX = 4;
             int listY = 40;
             int shown = 0;
             for (EspEntry e : CACHED) {
-                if (shown >= 12) break; // max 12 baris
+                if (shown >= 12) break;
                 String line = e.name + " " + (int) e.dist + "m";
                 context.drawText(client.textRenderer, line, listX, listY + shown * 10, e.color | 0xFF000000, true);
                 shown++;
@@ -158,39 +152,29 @@ public class EspBlockRenderer {
         }
     }
 
-    /**
-     * Proyeksi world → screen pakai FOV game + aspect ratio.
-     * null = di belakang kamera / di luar layar jauh.
-     */
     private static double[] worldToScreen(double dx, double dy, double dz,
                                          float yaw, float pitch, double fovDeg,
                                          int screenW, int screenH) {
-        // yaw (Y axis)
         double yawR = Math.toRadians(-yaw);
-        double cy = Math.cos(yawR), sy = Math.sin(yawR);
-        double x1 = dx * cy - dz * sy;
-        double z1 = dx * sy + dz * cy;
+        double cosYaw = Math.cos(yawR);
+        double sinYaw = Math.sin(yawR);
+        double x1 = dx * cosYaw - dz * sinYaw;
+        double z1 = dx * sinYaw + dz * cosYaw;
 
-        // pitch (X axis)
         double pitchR = Math.toRadians(-pitch);
-        double cp = Math.cos(pitchR), sp = Math.sin(pitchR);
-        double y1 = dy * cp - z1 * sp;
-        double z2 = dy * sp + z1 * cp;
+        double cosPitch = Math.cos(pitchR);
+        double sinPitch = Math.sin(pitchR);
+        double y1 = dy * cosPitch - z1 * sinPitch;
+        double z2 = dy * sinPitch + z1 * cosPitch;
 
-        if (z2 <= 0.05) return null; // belakang kamera
+        if (z2 <= 0.05) return null;
 
-        // FOV vertikal → scale
         double fovRad = Math.toRadians(fovDeg);
-        double scaleY = (screenH * 0.5) / Math.tan(fovRad * 0.5);
-        double aspect = (double) screenW / (double) screenH;
-        double scaleX = scaleY * aspect;
-
-        // koreksi: pakai scale sama (lebih stabil di mobile)
         double scale = (screenH * 0.5) / Math.tan(fovRad * 0.5);
 
-        double sx = screenW * 0.5 + (x1 / z2) * scale;
-        double sy = screenH * 0.5 - (y1 / z2) * scale;
+        double screenX = screenW * 0.5 + (x1 / z2) * scale;
+        double screenY = screenH * 0.5 - (y1 / z2) * scale;
 
-        return new double[]{sx, sy};
+        return new double[]{screenX, screenY};
     }
 }
