@@ -1,5 +1,6 @@
 package com.example.hitboxmod;
 
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.block.Block;
@@ -15,61 +16,101 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class EspBlockRenderer {
 
+    private static final List<EspEntry> CACHED = new ArrayList<>();
+    private static int tickCounter = 0;
+    private static final int SCAN_INTERVAL = 10;   // scan tiap 10 tick (~0.5 detik)
+    private static final int MAX_BLOCKS = 200;     // max block digambar
+
+    private record EspEntry(BlockPos pos, int color) {}
+
     public static void register() {
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(EspBlockRenderer::render);
+        // Scan di tick (aman + ringan)
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (!HitboxConfig.espBlock) {
+                CACHED.clear();
+                return;
+            }
+            if (client.player == null || client.world == null) return;
+
+            tickCounter++;
+            if (tickCounter < SCAN_INTERVAL) return;
+            tickCounter = 0;
+
+            try {
+                scan(client);
+            } catch (Throwable ignored) {
+                CACHED.clear();
+            }
+        });
+
+        // Gambar dari cache
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> {
+            try {
+                render(context);
+            } catch (Throwable ignored) {
+            }
+        });
     }
 
-    private static void render(WorldRenderContext context) {
-        if (!HitboxConfig.espBlock) return;
-
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.world == null) return;
-
+    private static void scan(MinecraftClient client) {
+        CACHED.clear();
         World world = client.world;
-        // 1.21.11: Camera tidak punya getPos()
-        Vec3d cam = client.player.getEyePos();
+        if (world == null || client.player == null) return;
 
-        MatrixStack matrices = context.matrices();
-        VertexConsumerProvider consumers = context.consumers();
-        if (matrices == null || consumers == null) return;
-
-        int range = (int) HitboxConfig.espRange;
+        int range = (int) Math.min(HitboxConfig.espRange, 48.0); // hard cap 48
         BlockPos playerPos = client.player.getBlockPos();
 
-        Vec3d eye = client.player.getEyePos();
-        double ax = eye.x - cam.x;
-        double ay = eye.y - cam.y;
-        double az = eye.z - cam.z;
-
-        VertexConsumer lines = consumers.getBuffer(RenderLayers.lines());
-        Matrix4f matrix = matrices.peek().getPositionMatrix();
-
-        for (int x = -range; x <= range; x++) {
-            for (int y = -range; y <= range; y++) {
-                for (int z = -range; z <= range; z++) {
+        for (int x = -range; x <= range && CACHED.size() < MAX_BLOCKS; x++) {
+            for (int y = -range; y <= range && CACHED.size() < MAX_BLOCKS; y++) {
+                for (int z = -range; z <= range && CACHED.size() < MAX_BLOCKS; z++) {
                     BlockPos pos = playerPos.add(x, y, z);
                     if (!world.isChunkLoaded(pos)) continue;
 
                     BlockState state = world.getBlockState(pos);
-                    Block block = state.getBlock();
-                    int color = getColor(block);
+                    int color = getColor(state.getBlock());
                     if (color == 0) continue;
 
-                    drawBox(matrix, lines, pos, cam, color);
-
-                    float a = ((color >> 24) & 0xFF) / 255f;
-                    float r = ((color >> 16) & 0xFF) / 255f;
-                    float g = ((color >> 8) & 0xFF) / 255f;
-                    float b = (color & 0xFF) / 255f;
-
-                    double cx = pos.getX() + 0.5 - cam.x;
-                    double cy = pos.getY() + 0.5 - cam.y;
-                    double cz = pos.getZ() + 0.5 - cam.z;
-                    line(matrix, lines, ax, ay, az, cx, cy, cz, r, g, b, a);
+                    CACHED.add(new EspEntry(pos.toImmutable(), color));
                 }
             }
+        }
+    }
+
+    private static void render(WorldRenderContext context) {
+        if (!HitboxConfig.espBlock || CACHED.isEmpty()) return;
+
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null) return;
+
+        Vec3d cam = client.player.getEyePos();
+        MatrixStack matrices = context.matrices();
+        VertexConsumerProvider consumers = context.consumers();
+        if (matrices == null || consumers == null) return;
+
+        VertexConsumer lines = consumers.getBuffer(RenderLayers.lines());
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+
+        double ax = 0; // antena mulai dari mata (cam = eye)
+        double ay = 0;
+        double az = 0;
+
+        for (EspEntry e : CACHED) {
+            drawBox(matrix, lines, e.pos, cam, e.color);
+
+            float a = ((e.color >> 24) & 0xFF) / 255f;
+            float r = ((e.color >> 16) & 0xFF) / 255f;
+            float g = ((e.color >> 8) & 0xFF) / 255f;
+            float b = (e.color & 0xFF) / 255f;
+
+            double cx = e.pos.getX() + 0.5 - cam.x;
+            double cy = e.pos.getY() + 0.5 - cam.y;
+            double cz = e.pos.getZ() + 0.5 - cam.z;
+            line(matrix, lines, ax, ay, az, cx, cy, cz, r, g, b, a);
         }
     }
 
