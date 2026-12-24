@@ -1,11 +1,19 @@
 package com.example.hitboxmod;
 
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
 public class HitboxScreen extends Screen {
+
+    private final List<ToggleEntry> toggleEntries = new ArrayList<>();
 
     public HitboxScreen() {
         super(Text.literal("Hitbox Mod"));
@@ -13,6 +21,8 @@ public class HitboxScreen extends Screen {
 
     @Override
     protected void init() {
+        toggleEntries.clear();
+
         int cx = this.width / 2;
         int top = this.height / 2 - 110;
         int leftX = cx - 160;
@@ -22,7 +32,6 @@ public class HitboxScreen extends Screen {
         int gap = 24;
         int y;
 
-        // PVP
         y = top + 28;
         addToggle(leftX, y, btnW, btnH, "Hitbox",
                 () -> HitboxConfig.enabled, v -> HitboxConfig.enabled = v,
@@ -34,7 +43,6 @@ public class HitboxScreen extends Screen {
         addToggle(leftX, y, btnW, btnH, "Target Players",
                 () -> HitboxConfig.killAuraPlayersOnly, v -> HitboxConfig.killAuraPlayersOnly = v, null, false);
 
-        // PLAYER
         y = top + 28;
         addToggle(rightX, y, btnW, btnH, "Auto Totem",
                 () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null, false);
@@ -46,7 +54,6 @@ public class HitboxScreen extends Screen {
         addToggle(rightX, y, btnW, btnH, "Spear Boost",
                 () -> HitboxConfig.spearBoost, v -> HitboxConfig.spearBoost = v, null, false);
         y += gap;
-        // ESP: kiri = setting, kanan = toggle
         addToggle(rightX, y, btnW, btnH, "ESP Block",
                 () -> HitboxConfig.espBlock, v -> HitboxConfig.espBlock = v,
                 () -> this.client.setScreen(new EspBlockSettingsScreen(this)), true);
@@ -56,12 +63,9 @@ public class HitboxScreen extends Screen {
     }
 
     private void addToggle(int x, int y, int w, int h, String name,
-                           java.util.function.BooleanSupplier get,
-                           java.util.function.Consumer<Boolean> set,
-                           Runnable settings,
-                           boolean invert) {
+                           BooleanSupplier get, Consumer<Boolean> set,
+                           Runnable settings, boolean invert) {
         ButtonWidget btn = ButtonWidget.builder(label(name, get.getAsBoolean()), b -> {
-            // klik kiri default dari builder
             if (invert) {
                 if (settings != null) settings.run();
             } else {
@@ -70,9 +74,7 @@ public class HitboxScreen extends Screen {
             }
         }).dimensions(x, y, w, h).build();
 
-        // simpan data di narrate message trick: pakai field custom via wrapper di mouseClicked screen
         this.addDrawableChild(btn);
-        // daftar untuk right-click di mouseClicked
         toggleEntries.add(new ToggleEntry(btn, name, get, set, settings, invert));
     }
 
@@ -80,33 +82,30 @@ public class HitboxScreen extends Screen {
         return Text.literal(on ? "§a" + name + " §7[§aON§7]" : "§c" + name + " §7[§cOFF§7]");
     }
 
-    private final java.util.List<ToggleEntry> toggleEntries = new java.util.ArrayList<>();
-
     private record ToggleEntry(ButtonWidget btn, String name,
-                               java.util.function.BooleanSupplier get,
-                               java.util.function.Consumer<Boolean> set,
+                               BooleanSupplier get, Consumer<Boolean> set,
                                Runnable settings, boolean invert) {}
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        // handle klik kanan untuk toggle / setting
-        if (button == 1) {
+    public boolean mouseClicked(Click click, boolean doubled) {
+        // 1.21.11: mouseClicked(Click, boolean)
+        if (click.button() == 1) {
+            double mouseX = click.x();
+            double mouseY = click.y();
             for (ToggleEntry e : toggleEntries) {
                 if (mouseX >= e.btn.getX() && mouseX < e.btn.getX() + e.btn.getWidth()
                         && mouseY >= e.btn.getY() && mouseY < e.btn.getY() + e.btn.getHeight()) {
                     if (e.invert) {
-                        // ESP: kanan = ON/OFF
                         e.set.accept(!e.get.getAsBoolean());
                         e.btn.setMessage(label(e.name, e.get.getAsBoolean()));
                     } else if (e.settings != null) {
-                        // normal: kanan = setting
                         e.settings.run();
                     }
                     return true;
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(click, doubled);
     }
 
     @Override
