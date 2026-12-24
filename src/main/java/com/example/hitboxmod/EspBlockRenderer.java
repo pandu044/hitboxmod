@@ -22,8 +22,8 @@ public class EspBlockRenderer {
 
     private static final List<EspEntry> CACHED = new ArrayList<>();
     private static int tickCounter = 0;
-    private static final int SCAN_INTERVAL = 15;
-    private static final int MAX_BLOCKS = 50;
+    private static final int SCAN_INTERVAL = 12;
+    private static final int MAX_BLOCKS = 35;
 
     private record EspEntry(BlockPos pos, int color, String name, double dist) {}
 
@@ -111,11 +111,15 @@ public class EspBlockRenderer {
         try {
             int screenW = client.getWindow().getScaledWidth();
             int screenH = client.getWindow().getScaledHeight();
+            int centerX = screenW / 2;
+            int centerY = screenH / 2;
+
             Vec3d eye = client.player.getEyePos();
             float yaw = client.player.getYaw();
             float pitch = client.player.getPitch();
             double fov = client.options.getFov().getValue();
 
+            // ===== TRACER (antena) =====
             for (EspEntry e : CACHED) {
                 Vec3d target = Vec3d.ofCenter(e.pos);
                 double dx = target.x - eye.x;
@@ -127,47 +131,86 @@ public class EspBlockRenderer {
 
                 int sx = (int) screen[0];
                 int sy = (int) screen[1];
-                if (sx < 2 || sy < 2 || sx > screenW - 2 || sy > screenH - 2) continue;
 
-                int size = MathHelper.clamp((int) (80.0 / Math.max(e.dist, 1.0)), 5, 16);
+                // hanya gambar kalau di depan kamera & dalam layar (dengan margin)
+                if (sx < -50 || sy < -50 || sx > screenW + 50 || sy > screenH + 50) continue;
+
                 int col = e.color | 0xFF000000;
 
-                context.fill(sx - size, sy - size, sx + size, sy - size + 1, col);
-                context.fill(sx - size, sy + size - 1, sx + size, sy + size, col);
-                context.fill(sx - size, sy - size, sx - size + 1, sy + size, col);
-                context.fill(sx + size - 1, sy - size, sx + size, sy + size, col);
-                context.fill(sx - 1, sy - 1, sx + 1, sy + 1, col);
+                // garis dari crosshair ke target
+                drawLine(context, centerX, centerY, sx, sy, col);
+
+                // titik kecil di ujung antena
+                context.fill(sx - 2, sy - 2, sx + 2, sy + 2, col);
             }
 
+            // ===== LIST KIRI =====
             int listX = 4;
-            int listY = 40;
-            int shown = 0;
-            for (EspEntry e : CACHED) {
-                if (shown >= 12) break;
-                String line = e.name + " " + (int) e.dist + "m";
-                context.drawText(client.textRenderer, line, listX, listY + shown * 10, e.color | 0xFF000000, true);
-                shown++;
+            int listY = 36;
+            int maxShow = Math.min(CACHED.size(), 12);
+            int panelH = 14 + maxShow * 11;
+
+            context.fill(listX - 2, listY - 4, listX + 92, listY + panelH, 0xAA000000);
+            context.fill(listX - 2, listY - 4, listX + 92, listY - 3, 0xFF00FF00);
+
+            context.drawText(client.textRenderer, "§a§lESP BLOCK", listX, listY - 2, 0x00FF00, true);
+
+            for (int i = 0; i < maxShow; i++) {
+                EspEntry e = CACHED.get(i);
+                String line = e.name + " §f" + (int) e.dist + "m";
+                context.drawText(client.textRenderer, line, listX, listY + 12 + i * 11, e.color, true);
             }
         } catch (Throwable ignored) {
+        }
+    }
+
+    /** Garis sederhana (Bresenham-style) pakai fill 1px */
+    private static void drawLine(DrawContext context, int x0, int y0, int x1, int y1, int color) {
+        int dx = Math.abs(x1 - x0);
+        int dy = Math.abs(y1 - y0);
+        int sx = x0 < x1 ? 1 : -1;
+        int sy = y0 < y1 ? 1 : -1;
+        int err = dx - dy;
+
+        int x = x0;
+        int y = y0;
+        int steps = 0;
+        int maxSteps = 400; // biar gak lag
+
+        while (steps++ < maxSteps) {
+            context.fill(x, y, x + 1, y + 1, color);
+            if (x == x1 && y == y1) break;
+            int e2 = 2 * err;
+            if (e2 > -dy) {
+                err -= dy;
+                x += sx;
+            }
+            if (e2 < dx) {
+                err += dx;
+                y += sy;
+            }
         }
     }
 
     private static double[] worldToScreen(double dx, double dy, double dz,
                                          float yaw, float pitch, double fovDeg,
                                          int screenW, int screenH) {
+        // Rotate yaw
         double yawR = Math.toRadians(-yaw);
-        double cosYaw = Math.cos(yawR);
-        double sinYaw = Math.sin(yawR);
-        double x1 = dx * cosYaw - dz * sinYaw;
-        double z1 = dx * sinYaw + dz * cosYaw;
+        double cosY = Math.cos(yawR);
+        double sinY = Math.sin(yawR);
+        double x1 = dx * cosY - dz * sinY;
+        double z1 = dx * sinY + dz * cosY;
 
+        // Rotate pitch
         double pitchR = Math.toRadians(-pitch);
-        double cosPitch = Math.cos(pitchR);
-        double sinPitch = Math.sin(pitchR);
-        double y1 = dy * cosPitch - z1 * sinPitch;
-        double z2 = dy * sinPitch + z1 * cosPitch;
+        double cosP = Math.cos(pitchR);
+        double sinP = Math.sin(pitchR);
+        double y1 = dy * cosP - z1 * sinP;
+        double z2 = dy * sinP + z1 * cosP;
 
-        if (z2 <= 0.05) return null;
+        // Di belakang kamera
+        if (z2 <= 0.1) return null;
 
         double fovRad = Math.toRadians(fovDeg);
         double scale = (screenH * 0.5) / Math.tan(fovRad * 0.5);
