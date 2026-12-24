@@ -18,7 +18,8 @@ import org.joml.Matrix4f;
 public class EspBlockRenderer {
 
     public static void register() {
-        WorldRenderEvents.AFTER_TRANSLUCENT.register(EspBlockRenderer::render);
+        // 1.21.11: AFTER_TRANSLUCENT sudah tidak ada → pakai BEFORE_DEBUG_RENDER
+        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(EspBlockRenderer::render);
     }
 
     private static void render(WorldRenderContext context) {
@@ -28,8 +29,10 @@ public class EspBlockRenderer {
         if (client.player == null || client.world == null) return;
 
         World world = client.world;
-        Vec3d cam = context.camera().getPos();
-        MatrixStack matrices = context.matrixStack();
+        // camera dari client (context 1.21.11 tidak punya camera())
+        Vec3d cam = client.gameRenderer.getCamera().getPos();
+
+        MatrixStack matrices = context.matrices();
         VertexConsumerProvider consumers = context.consumers();
         if (matrices == null || consumers == null) return;
 
