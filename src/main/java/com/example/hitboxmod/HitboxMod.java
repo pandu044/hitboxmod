@@ -30,6 +30,8 @@ public class HitboxMod implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        EspBlockRenderer.register();
+
         openMenu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.hitboxmod.menu",
                 InputUtil.Type.KEYSYM,
