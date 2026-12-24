@@ -16,4 +16,14 @@ public class HitboxConfig {
     public static double maceSwitchDistance = 20.0;
 
     public static boolean spearBoost = false;
+
+    // ===== ESP BLOCK =====
+    public static boolean espBlock = false;
+    public static boolean espChest = true;
+    public static boolean espEnderChest = true;
+    public static boolean espSpawner = true;
+    public static boolean espShulker = true;
+    public static boolean espHopper = false;
+    public static boolean espFurnace = false;
+    public static double espRange = 64.0;
 }
