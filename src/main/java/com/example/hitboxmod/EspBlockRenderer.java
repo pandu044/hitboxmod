@@ -1,35 +1,32 @@
 package com.example.hitboxmod;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.block.entity.BlockEntity;
+import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
-import org.joml.Matrix4f;
+import net.minecraft.world.chunk.WorldChunk;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class EspBlockRenderer {
 
     private static final List<EspEntry> CACHED = new ArrayList<>();
     private static int tickCounter = 0;
-    private static final int SCAN_INTERVAL = 10;   // scan tiap 10 tick (~0.5 detik)
-    private static final int MAX_BLOCKS = 200;     // max block digambar
+    private static final int SCAN_INTERVAL = 20;
+    private static final int MAX_BLOCKS = 60;
 
-    private record EspEntry(BlockPos pos, int color) {}
+    private record EspEntry(BlockPos pos, int color, String name) {}
 
     public static void register() {
-        // Scan di tick (aman + ringan)
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!HitboxConfig.espBlock) {
                 CACHED.clear();
@@ -42,121 +39,131 @@ public class EspBlockRenderer {
             tickCounter = 0;
 
             try {
-                scan(client);
-            } catch (Throwable ignored) {
+                scanBlockEntities(client);
+            } catch (Throwable t) {
                 CACHED.clear();
             }
         });
 
-        // Gambar dari cache
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(context -> {
-            try {
-                render(context);
-            } catch (Throwable ignored) {
-            }
-        });
+        HudRenderCallback.EVENT.register(EspBlockRenderer::renderHud);
     }
 
-    private static void scan(MinecraftClient client) {
+    /** Scan lewat BlockEntity — jauh lebih ringan & akurat untuk chest */
+    private static void scanBlockEntities(MinecraftClient client) {
         CACHED.clear();
         World world = client.world;
         if (world == null || client.player == null) return;
 
-        int range = (int) Math.min(HitboxConfig.espRange, 48.0); // hard cap 48
         BlockPos playerPos = client.player.getBlockPos();
+        int range = (int) Math.min(HitboxConfig.espRange, 48.0);
+        int chunkR = (range >> 4) + 1;
+        int pcx = playerPos.getX() >> 4;
+        int pcz = playerPos.getZ() >> 4;
 
-        for (int x = -range; x <= range && CACHED.size() < MAX_BLOCKS; x++) {
-            for (int y = -range; y <= range && CACHED.size() < MAX_BLOCKS; y++) {
-                for (int z = -range; z <= range && CACHED.size() < MAX_BLOCKS; z++) {
-                    BlockPos pos = playerPos.add(x, y, z);
-                    if (!world.isChunkLoaded(pos)) continue;
+        for (int cx = pcx - chunkR; cx <= pcx + chunkR && CACHED.size() < MAX_BLOCKS; cx++) {
+            for (int cz = pcz - chunkR; cz <= pcz + chunkR && CACHED.size() < MAX_BLOCKS; cz++) {
+                if (!world.isChunkLoaded(cx, cz)) continue;
+                WorldChunk chunk = world.getChunk(cx, cz);
+                Map<BlockPos, BlockEntity> map = chunk.getBlockEntities();
+                if (map == null || map.isEmpty()) continue;
 
-                    BlockState state = world.getBlockState(pos);
-                    int color = getColor(state.getBlock());
-                    if (color == 0) continue;
+                for (Map.Entry<BlockPos, BlockEntity> entry : map.entrySet()) {
+                    if (CACHED.size() >= MAX_BLOCKS) break;
+                    BlockPos pos = entry.getKey();
+                    if (!pos.isWithinDistance(playerPos, range)) continue;
 
-                    CACHED.add(new EspEntry(pos.toImmutable(), color));
+                    BlockEntity be = entry.getValue();
+                    EspEntry esp = classify(be);
+                    if (esp != null) CACHED.add(esp);
                 }
             }
         }
     }
 
-    private static void render(WorldRenderContext context) {
+    private static EspEntry classify(BlockEntity be) {
+        BlockEntityType<?> type = be.getType();
+        BlockPos pos = be.getPos();
+
+        if (HitboxConfig.espChest && (type == BlockEntityType.CHEST || type == BlockEntityType.TRAPPED_CHEST || type == BlockEntityType.BARREL))
+            return new EspEntry(pos.toImmutable(), 0xFF00FF00, "Chest");
+        if (HitboxConfig.espEnderChest && type == BlockEntityType.ENDER_CHEST)
+            return new EspEntry(pos.toImmutable(), 0xFFAA00FF, "EnderChest");
+        if (HitboxConfig.espSpawner && type == BlockEntityType.MOB_SPAWNER)
+            return new EspEntry(pos.toImmutable(), 0xFFFF0000, "Spawner");
+        if (HitboxConfig.espShulker && type == BlockEntityType.SHULKER_BOX)
+            return new EspEntry(pos.toImmutable(), 0xFF00FFFF, "Shulker");
+        if (HitboxConfig.espHopper && type == BlockEntityType.HOPPER)
+            return new EspEntry(pos.toImmutable(), 0xFFFFAA00, "Hopper");
+        if (HitboxConfig.espFurnace && (type == BlockEntityType.FURNACE || type == BlockEntityType.BLAST_FURNACE || type == BlockEntityType.SMOKER))
+            return new EspEntry(pos.toImmutable(), 0xFFFF8800, "Furnace");
+        return null;
+    }
+
+    private static void renderHud(DrawContext context, RenderTickCounter tickCounter) {
         if (!HitboxConfig.espBlock || CACHED.isEmpty()) return;
 
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null) return;
+        if (client.player == null || client.currentScreen != null) return;
 
-        Vec3d cam = client.player.getEyePos();
-        MatrixStack matrices = context.matrices();
-        VertexConsumerProvider consumers = context.consumers();
-        if (matrices == null || consumers == null) return;
+        try {
+            int screenW = client.getWindow().getScaledWidth();
+            int screenH = client.getWindow().getScaledHeight();
+            Vec3d eye = client.player.getEyePos();
+            float yaw = client.player.getYaw();
+            float pitch = client.player.getPitch();
 
-        VertexConsumer lines = consumers.getBuffer(RenderLayers.lines());
-        Matrix4f matrix = matrices.peek().getPositionMatrix();
+            for (EspEntry e : CACHED) {
+                Vec3d target = Vec3d.ofCenter(e.pos);
+                double dx = target.x - eye.x;
+                double dy = target.y - eye.y;
+                double dz = target.z - eye.z;
+                double dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                if (dist < 0.8) continue;
 
-        double ax = 0; // antena mulai dari mata (cam = eye)
-        double ay = 0;
-        double az = 0;
+                double[] screen = worldToScreen(dx, dy, dz, yaw, pitch, screenW, screenH);
+                if (screen == null) continue;
 
-        for (EspEntry e : CACHED) {
-            drawBox(matrix, lines, e.pos, cam, e.color);
+                int sx = (int) screen[0];
+                int sy = (int) screen[1];
+                int size = MathHelper.clamp((int) (50.0 / dist), 6, 22);
+                int col = e.color;
 
-            float a = ((e.color >> 24) & 0xFF) / 255f;
-            float r = ((e.color >> 16) & 0xFF) / 255f;
-            float g = ((e.color >> 8) & 0xFF) / 255f;
-            float b = (e.color & 0xFF) / 255f;
+                // fill semi transparan
+                context.fill(sx - size, sy - size, sx + size, sy + size, (col & 0x00FFFFFF) | 0x66000000);
+                // border
+                context.fill(sx - size, sy - size, sx + size, sy - size + 1, col | 0xFF000000);
+                context.fill(sx - size, sy + size - 1, sx + size, sy + size, col | 0xFF000000);
+                context.fill(sx - size, sy - size, sx - size + 1, sy + size, col | 0xFF000000);
+                context.fill(sx + size - 1, sy - size, sx + size, sy + size, col | 0xFF000000);
 
-            double cx = e.pos.getX() + 0.5 - cam.x;
-            double cy = e.pos.getY() + 0.5 - cam.y;
-            double cz = e.pos.getZ() + 0.5 - cam.z;
-            line(matrix, lines, ax, ay, az, cx, cy, cz, r, g, b, a);
+                String label = e.name + " " + (int) dist + "m";
+                int tw = client.textRenderer.getWidth(label);
+                context.drawText(client.textRenderer, label, sx - tw / 2, sy + size + 2, col | 0xFF000000, true);
+            }
+        } catch (Throwable ignored) {
         }
     }
 
-    private static int getColor(Block block) {
-        if (HitboxConfig.espChest && (block == Blocks.CHEST || block == Blocks.TRAPPED_CHEST)) return 0xFF00FF00;
-        if (HitboxConfig.espEnderChest && block == Blocks.ENDER_CHEST) return 0xFFAA00FF;
-        if (HitboxConfig.espSpawner && block == Blocks.SPAWNER) return 0xFFFF0000;
-        if (HitboxConfig.espShulker && block.getTranslationKey().contains("shulker_box")) return 0xFF00FFFF;
-        if (HitboxConfig.espHopper && block == Blocks.HOPPER) return 0xFFFFAA00;
-        if (HitboxConfig.espFurnace && (block == Blocks.FURNACE || block == Blocks.BLAST_FURNACE || block == Blocks.SMOKER)) return 0xFFFF8800;
-        return 0;
-    }
+    private static double[] worldToScreen(double dx, double dy, double dz,
+                                         float yaw, float pitch,
+                                         int screenW, int screenH) {
+        double yawRad = Math.toRadians(-yaw);
+        double cosY = Math.cos(yawRad), sinY = Math.sin(yawRad);
+        double x1 = dx * cosY - dz * sinY;
+        double z1 = dx * sinY + dz * cosY;
 
-    private static void drawBox(Matrix4f matrix, VertexConsumer lines, BlockPos pos, Vec3d cam, int argb) {
-        float a = ((argb >> 24) & 0xFF) / 255f;
-        float r = ((argb >> 16) & 0xFF) / 255f;
-        float g = ((argb >> 8) & 0xFF) / 255f;
-        float b = (argb & 0xFF) / 255f;
+        double pitchRad = Math.toRadians(-pitch);
+        double cosP = Math.cos(pitchRad), sinP = Math.sin(pitchRad);
+        double y1 = dy * cosP - z1 * sinP;
+        double z2 = dy * sinP + z1 * cosP;
 
-        double x1 = pos.getX() - cam.x;
-        double y1 = pos.getY() - cam.y;
-        double z1 = pos.getZ() - cam.z;
-        double x2 = x1 + 1, y2 = y1 + 1, z2 = z1 + 1;
+        if (z2 <= 0.15) return null;
 
-        line(matrix, lines, x1, y1, z1, x2, y1, z1, r, g, b, a);
-        line(matrix, lines, x2, y1, z1, x2, y1, z2, r, g, b, a);
-        line(matrix, lines, x2, y1, z2, x1, y1, z2, r, g, b, a);
-        line(matrix, lines, x1, y1, z2, x1, y1, z1, r, g, b, a);
-        line(matrix, lines, x1, y2, z1, x2, y2, z1, r, g, b, a);
-        line(matrix, lines, x2, y2, z1, x2, y2, z2, r, g, b, a);
-        line(matrix, lines, x2, y2, z2, x1, y2, z2, r, g, b, a);
-        line(matrix, lines, x1, y2, z2, x1, y2, z1, r, g, b, a);
-        line(matrix, lines, x1, y1, z1, x1, y2, z1, r, g, b, a);
-        line(matrix, lines, x2, y1, z1, x2, y2, z1, r, g, b, a);
-        line(matrix, lines, x2, y1, z2, x2, y2, z2, r, g, b, a);
-        line(matrix, lines, x1, y1, z2, x1, y2, z2, r, g, b, a);
-    }
+        double scale = (screenH / 2.0) / Math.tan(Math.toRadians(35.0));
+        double sx = screenW / 2.0 + (x1 / z2) * scale;
+        double sy = screenH / 2.0 - (y1 / z2) * scale;
 
-    private static void line(Matrix4f matrix, VertexConsumer lines,
-                             double x1, double y1, double z1,
-                             double x2, double y2, double z2,
-                             float r, float g, float b, float a) {
-        float dx = (float) (x2 - x1);
-        float dy = (float) (y2 - y1);
-        float dz = (float) (z2 - z1);
-        lines.vertex(matrix, (float) x1, (float) y1, (float) z1).color(r, g, b, a).normal(dx, dy, dz);
-        lines.vertex(matrix, (float) x2, (float) y2, (float) z2).color(r, g, b, a).normal(dx, dy, dz);
+        if (sx < -40 || sy < -40 || sx > screenW + 40 || sy > screenH + 40) return null;
+        return new double[]{sx, sy};
     }
 }
