@@ -103,20 +103,29 @@ public class HitboxMod implements ClientModInitializer {
 
     private void handleSpearBoost(MinecraftClient client) {
         if (client.player == null) return;
+
         ItemStack main = client.player.getMainHandStack();
         if (!isSpear(main)) return;
+
+        // Reset cooldown client setiap tick
         client.attackCooldown = 0;
-        try { client.player.resetTicksSinceLastAttack(); } catch (Throwable ignored) {}
+
+        // Hapus item cooldown
+        try {
+            client.player.getItemCooldownManager().remove(main.getItem());
+        } catch (Throwable ignored) {}
     }
 
     private boolean isSpear(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
         return stack.isOf(Items.WOODEN_SPEAR)
                 || stack.isOf(Items.STONE_SPEAR)
                 || stack.isOf(Items.COPPER_SPEAR)
                 || stack.isOf(Items.IRON_SPEAR)
                 || stack.isOf(Items.GOLDEN_SPEAR)
                 || stack.isOf(Items.DIAMOND_SPEAR)
-                || stack.isOf(Items.NETHERITE_SPEAR);
+                || stack.isOf(Items.NETHERITE_SPEAR)
+                || stack.getItem().toString().toLowerCase().contains("spear");
     }
 
     private void handleAutoMace(MinecraftClient client) {
@@ -159,7 +168,7 @@ public class HitboxMod implements ClientModInitializer {
         }
         if (nearest == null) return;
 
-        // Harus dalam jarak ≤ 10 block
+        // Harus dalam jarak ≤ maceDistance
         if (nearestDist > HitboxConfig.maceDistance) return;
 
         // Ganti ke mace
