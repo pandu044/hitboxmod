@@ -2,10 +2,10 @@
   "required": true,
   "package": "com.example.hitboxmod.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": [
-    "EntityMixin"
+  "client": [
+    "EntityMixin",
+    "LivingEntityMixin"
   ],
-  "client": [],
   "injectors": {
     "defaultRequire": 1
   }
