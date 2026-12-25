@@ -27,6 +27,7 @@ import java.util.Optional;
 public class HitboxMod implements ClientModInitializer {
     public static KeyBinding openMenu;
     private static int previousSlot = -1;
+    private static boolean wasOnGround = true;
 
     @Override
     public void onInitializeClient() {
@@ -120,9 +121,17 @@ public class HitboxMod implements ClientModInitializer {
 
     private void handleAutoMace(MinecraftClient client) {
         if (client.player == null || client.world == null || client.interactionManager == null) return;
-        ClientPlayerEntity player = client.player;
-        if (player.isOnGround()) return;
 
+        ClientPlayerEntity player = client.player;
+        boolean onGround = player.isOnGround();
+
+        // Deteksi lompat: tadinya di tanah → sekarang di udara
+        boolean justJumped = wasOnGround && !onGround;
+        wasOnGround = onGround;
+
+        if (!justJumped) return;
+
+        // Cari mace di hotbar 0-8
         PlayerInventory inv = player.getInventory();
         int maceSlot = -1;
         for (int i = 0; i < 9; i++) {
@@ -133,12 +142,15 @@ public class HitboxMod implements ClientModInitializer {
         }
         if (maceSlot == -1) return;
 
+        // Cari player terdekat
         Entity nearest = null;
         double nearestDist = Double.MAX_VALUE;
         Vec3d myPos = player.getEntityPos();
+
         for (Entity e : client.world.getEntities()) {
             if (!(e instanceof PlayerEntity other)) continue;
             if (other == player || !other.isAlive() || other.isRemoved() || other.isSpectator()) continue;
+
             double dist = myPos.distanceTo(other.getEntityPos());
             if (dist < nearestDist) {
                 nearestDist = dist;
@@ -147,19 +159,21 @@ public class HitboxMod implements ClientModInitializer {
         }
         if (nearest == null) return;
 
-        if (nearestDist <= HitboxConfig.maceSwitchDistance && inv.getSelectedSlot() != maceSlot) {
-            previousSlot = inv.getSelectedSlot();
+        // Harus dalam jarak ≤ 10 block
+        if (nearestDist > HitboxConfig.maceDistance) return;
+
+        // Ganti ke mace
+        if (inv.getSelectedSlot() != maceSlot) {
             inv.setSelectedSlot(maceSlot);
         }
 
-        double attackReach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
-        if (nearestDist <= attackReach + 1.0) {
-            if (inv.getSelectedSlot() != maceSlot) inv.setSelectedSlot(maceSlot);
-            if (player.getAttackCooldownProgress(0.5f) < 1.0f || client.attackCooldown > 0) return;
-            client.interactionManager.attackEntity(player, nearest);
-            player.swingHand(Hand.MAIN_HAND);
-            client.attackCooldown = 10;
-        }
+        // Langsung serang
+        if (client.attackCooldown > 0) return;
+        if (player.getAttackCooldownProgress(0.5f) < 0.9f) return;
+
+        client.interactionManager.attackEntity(player, nearest);
+        player.swingHand(Hand.MAIN_HAND);
+        client.attackCooldown = 10;
     }
 
     private void handleKillAura(MinecraftClient client) {
