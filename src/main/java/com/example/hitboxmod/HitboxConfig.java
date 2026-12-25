@@ -1,21 +1,27 @@
 package com.example.hitboxmod;
 
 public class HitboxConfig {
-    // Hitbox / Range
+    // ===== Hitbox / Range =====
     public static boolean enabled = false;
     public static double reach = 6.0;
+    public static final double MIN_REACH = 3.0;
+    public static final double MAX_REACH = 10.0;
 
-    // Kill Aura
+    // Extra hitbox size (expand bounding box)
+    public static double extra = 0.0;
+    public static final double MAX_EXTRA = 3.0;
+
+    // ===== Kill Aura =====
     public static boolean killAura = false;
     public static boolean killAuraPlayersOnly = true;
 
-    // Player
+    // ===== Player =====
     public static boolean autoTotem = false;
     public static boolean autoMace = false;
     public static double maceDistance = 10.0;
     public static boolean spearBoost = false;
 
-    // ESP Block
+    // ===== ESP Block =====
     public static boolean espBlock = false;
     public static double espRange = 32.0;
     public static boolean espChest = true;
