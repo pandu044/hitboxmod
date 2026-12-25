@@ -17,36 +17,46 @@ public class MaceSettingsScreen extends Screen {
     @Override
     protected void init() {
         int cx = this.width / 2;
-        int top = this.height / 2 - 30;
-        int w = 200;
+        int top = this.height / 2 - 40;
 
-        this.addDrawableChild(new SliderWidget(cx - w / 2, top, w, 20,
-                Text.literal("Mace Dist: " + String.format("%.0f", HitboxConfig.maceSwitchDistance)),
-                (HitboxConfig.maceSwitchDistance - 5.0) / 25.0
+        this.addDrawableChild(new SliderWidget(
+                cx - 100, top, 200, 20,
+                Text.literal("Mace Dist: " + String.format("%.0f", HitboxConfig.maceDistance)),
+                (HitboxConfig.maceDistance - 3.0) / 17.0
         ) {
+            {
+                setMessage(Text.literal("Mace Dist: " + String.format("%.0f", HitboxConfig.maceDistance)));
+            }
+
             @Override
             protected void updateMessage() {
-                setMessage(Text.literal("Mace Dist: " + String.format("%.0f", HitboxConfig.maceSwitchDistance)));
+                HitboxConfig.maceDistance = 3.0 + this.value * 17.0;
+                HitboxConfig.maceDistance = Math.round(HitboxConfig.maceDistance);
+                setMessage(Text.literal("Mace Dist: " + String.format("%.0f", HitboxConfig.maceDistance)));
             }
 
             @Override
             protected void applyValue() {
-                HitboxConfig.maceSwitchDistance = 5.0 + this.value * 25.0;
-                HitboxConfig.maceSwitchDistance = Math.round(HitboxConfig.maceSwitchDistance);
+                HitboxConfig.maceDistance = 3.0 + this.value * 17.0;
+                HitboxConfig.maceDistance = Math.round(HitboxConfig.maceDistance);
             }
         });
 
         this.addDrawableChild(ButtonWidget.builder(Text.literal("Back"), b -> this.client.setScreen(parent))
-                .dimensions(cx - 50, top + 40, 100, 20).build());
+                .dimensions(cx - 50, top + 50, 100, 20).build());
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         this.renderBackground(context, mouseX, mouseY, delta);
+
         int cx = this.width / 2;
-        int top = this.height / 2 - 30;
-        context.fill(cx - 120, top - 30, cx + 120, top + 80, 0xE0101018);
-        context.drawCenteredTextWithShadow(this.textRenderer, "§b§lAuto Mace Settings", cx, top - 20, 0xFFFFFF);
+        int top = this.height / 2 - 40;
+
+        context.fill(cx - 120, top - 30, cx + 120, top + 90, 0xE0101018);
+        context.drawCenteredTextWithShadow(this.textRenderer, "§f§lMACE SETTINGS", cx, top - 18, 0xFFFFFF);
+        context.drawCenteredTextWithShadow(this.textRenderer, "§7Jarak maksimal auto mace (saat lompat)", cx, top + 30, 0xAAAAAA);
+
         super.render(context, mouseX, mouseY, delta);
     }
 
