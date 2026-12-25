@@ -109,11 +109,6 @@ public class HitboxMod implements ClientModInitializer {
 
         // Reset cooldown client setiap tick
         client.attackCooldown = 0;
-
-        // Hapus item cooldown
-        try {
-            client.player.getItemCooldownManager().remove(main.getItem());
-        } catch (Throwable ignored) {}
     }
 
     private boolean isSpear(ItemStack stack) {
@@ -134,13 +129,11 @@ public class HitboxMod implements ClientModInitializer {
         ClientPlayerEntity player = client.player;
         boolean onGround = player.isOnGround();
 
-        // Deteksi lompat: tadinya di tanah → sekarang di udara
         boolean justJumped = wasOnGround && !onGround;
         wasOnGround = onGround;
 
         if (!justJumped) return;
 
-        // Cari mace di hotbar 0-8
         PlayerInventory inv = player.getInventory();
         int maceSlot = -1;
         for (int i = 0; i < 9; i++) {
@@ -151,7 +144,6 @@ public class HitboxMod implements ClientModInitializer {
         }
         if (maceSlot == -1) return;
 
-        // Cari player terdekat
         Entity nearest = null;
         double nearestDist = Double.MAX_VALUE;
         Vec3d myPos = player.getEntityPos();
@@ -168,15 +160,12 @@ public class HitboxMod implements ClientModInitializer {
         }
         if (nearest == null) return;
 
-        // Harus dalam jarak ≤ maceDistance
         if (nearestDist > HitboxConfig.maceDistance) return;
 
-        // Ganti ke mace
         if (inv.getSelectedSlot() != maceSlot) {
             inv.setSelectedSlot(maceSlot);
         }
 
-        // Langsung serang
         if (client.attackCooldown > 0) return;
         if (player.getAttackCooldownProgress(0.5f) < 0.9f) return;
 
