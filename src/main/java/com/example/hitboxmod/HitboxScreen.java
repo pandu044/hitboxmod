@@ -1,9 +1,7 @@
 package com.example.hitboxmod;
 
-import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 
 import java.util.ArrayList;
@@ -13,122 +11,155 @@ import java.util.function.Consumer;
 
 public class HitboxScreen extends Screen {
 
-    private final List<ToggleEntry> toggleEntries = new ArrayList<>();
+    private enum Tab { COMBAT, RENDER, PLAYER }
+
+    private final List<ModuleEntry> modules = new ArrayList<>();
 
     public HitboxScreen() {
-        super(Text.literal("Hitbox Mod"));
+        super(Text.literal("Modules"));
     }
 
     @Override
     protected void init() {
-        toggleEntries.clear();
+        modules.clear();
 
-        int cx = this.width / 2;
-        int top = this.height / 2 - 110;
-        int leftX = cx - 160;
-        int rightX = cx + 10;
-        int btnW = 150;
-        int btnH = 20;
-        int gap = 24;
-        int y;
-
-        y = top + 28;
-        addToggle(leftX, y, btnW, btnH, "Hitbox",
+        // COMBAT
+        modules.add(new ModuleEntry(Tab.COMBAT, "KillAura",
+                () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v, null));
+        modules.add(new ModuleEntry(Tab.COMBAT, "Hitbox",
                 () -> HitboxConfig.enabled, v -> HitboxConfig.enabled = v,
-                () -> this.client.setScreen(new HitboxSettingsScreen(this)), false);
-        y += gap;
-        addToggle(leftX, y, btnW, btnH, "Kill Aura",
-                () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v, null, false);
-        y += gap;
-        addToggle(leftX, y, btnW, btnH, "Target Players",
-                () -> HitboxConfig.killAuraPlayersOnly, v -> HitboxConfig.killAuraPlayersOnly = v, null, false);
-
-        y = top + 28;
-        addToggle(rightX, y, btnW, btnH, "Auto Totem",
-                () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null, false);
-        y += gap;
-        addToggle(rightX, y, btnW, btnH, "Auto Mace",
+                () -> client.setScreen(new HitboxSettingsScreen(this))));
+        modules.add(new ModuleEntry(Tab.COMBAT, "Reach",
+                () -> HitboxConfig.enabled, v -> HitboxConfig.enabled = v,
+                () -> client.setScreen(new HitboxSettingsScreen(this))));
+        modules.add(new ModuleEntry(Tab.COMBAT, "TargetPlayers",
+                () -> HitboxConfig.killAuraPlayersOnly, v -> HitboxConfig.killAuraPlayersOnly = v, null));
+        modules.add(new ModuleEntry(Tab.COMBAT, "SpearBoost",
+                () -> HitboxConfig.spearBoost, v -> HitboxConfig.spearBoost = v, null));
+        modules.add(new ModuleEntry(Tab.COMBAT, "AutoMace",
                 () -> HitboxConfig.autoMace, v -> HitboxConfig.autoMace = v,
-                () -> this.client.setScreen(new MaceSettingsScreen(this)), false);
-        y += gap;
-        addToggle(rightX, y, btnW, btnH, "Spear Boost",
-                () -> HitboxConfig.spearBoost, v -> HitboxConfig.spearBoost = v, null, false);
-        y += gap;
-        addToggle(rightX, y, btnW, btnH, "ESP Block",
+                () -> client.setScreen(new MaceSettingsScreen(this))));
+
+        // RENDER
+        modules.add(new ModuleEntry(Tab.RENDER, "ESP Block",
                 () -> HitboxConfig.espBlock, v -> HitboxConfig.espBlock = v,
-                () -> this.client.setScreen(new EspBlockSettingsScreen(this)), true);
+                () -> client.setScreen(new EspBlockSettingsScreen(this))));
 
-        this.addDrawableChild(ButtonWidget.builder(Text.literal("Close"), b -> this.close())
-                .dimensions(cx - 50, top + 200, 100, 20).build());
-    }
-
-    private void addToggle(int x, int y, int w, int h, String name,
-                           BooleanSupplier get, Consumer<Boolean> set,
-                           Runnable settings, boolean invert) {
-        ButtonWidget btn = ButtonWidget.builder(label(name, get.getAsBoolean()), b -> {
-            if (invert) {
-                if (settings != null) settings.run();
-            } else {
-                set.accept(!get.getAsBoolean());
-                b.setMessage(label(name, get.getAsBoolean()));
-            }
-        }).dimensions(x, y, w, h).build();
-
-        this.addDrawableChild(btn);
-        toggleEntries.add(new ToggleEntry(btn, name, get, set, settings, invert));
-    }
-
-    private static Text label(String name, boolean on) {
-        return Text.literal(on ? "§a" + name + " §7[§aON§7]" : "§c" + name + " §7[§cOFF§7]");
-    }
-
-    private record ToggleEntry(ButtonWidget btn, String name,
-                               BooleanSupplier get, Consumer<Boolean> set,
-                               Runnable settings, boolean invert) {}
-
-    @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
-        // 1.21.11: mouseClicked(Click, boolean)
-        if (click.button() == 1) {
-            double mouseX = click.x();
-            double mouseY = click.y();
-            for (ToggleEntry e : toggleEntries) {
-                if (mouseX >= e.btn.getX() && mouseX < e.btn.getX() + e.btn.getWidth()
-                        && mouseY >= e.btn.getY() && mouseY < e.btn.getY() + e.btn.getHeight()) {
-                    if (e.invert) {
-                        e.set.accept(!e.get.getAsBoolean());
-                        e.btn.setMessage(label(e.name, e.get.getAsBoolean()));
-                    } else if (e.settings != null) {
-                        e.settings.run();
-                    }
-                    return true;
-                }
-            }
-        }
-        return super.mouseClicked(click, doubled);
+        // PLAYER
+        modules.add(new ModuleEntry(Tab.PLAYER, "AutoTotem",
+                () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null));
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        this.renderBackground(context, mouseX, mouseY, delta);
-        int cx = this.width / 2;
-        int top = this.height / 2 - 110;
-        context.fill(cx - 175, top - 10, cx + 175, top + 230, 0xE0101018);
-        context.fill(cx - 175, top - 10, cx + 175, top - 9, 0xFF3A3A50);
-        context.fill(cx - 175, top + 229, cx + 175, top + 230, 0xFF3A3A50);
-        context.fill(cx - 175, top - 10, cx - 174, top + 230, 0xFF3A3A50);
-        context.fill(cx + 174, top - 10, cx + 175, top + 230, 0xFF3A3A50);
-        context.drawCenteredTextWithShadow(this.textRenderer, "§f§lHITBOX MOD", cx, top, 0xFFFFFF);
-        context.drawTextWithShadow(this.textRenderer, "§6§lPVP", cx - 160, top + 14, 0xFFFFFF);
-        context.drawTextWithShadow(this.textRenderer, "§b§lPLAYER", cx + 10, top + 14, 0xFFFFFF);
-        context.fill(cx - 1, top + 24, cx + 1, top + 180, 0xFF3A3A50);
+        context.fill(0, 0, this.width, this.height, 0x66000000);
+
+        int panelW = 120;
+        int panelH = 160;
+        int gap = 6;
+        int startX = this.width / 2 - (panelW * 3 + gap * 2) / 2;
+        int startY = this.height / 2 - 100;
+
+        context.drawCenteredTextWithShadow(this.textRenderer, "§f§lModules", this.width / 2, startY - 18, 0xFFFFFF);
+
+        drawCategory(context, mouseX, mouseY, startX, startY, panelW, panelH, Tab.COMBAT, "Combat");
+        drawCategory(context, mouseX, mouseY, startX + panelW + gap, startY, panelW, panelH, Tab.RENDER, "Render");
+        drawCategory(context, mouseX, mouseY, startX + (panelW + gap) * 2, startY, panelW, panelH, Tab.PLAYER, "Player");
+
         context.drawCenteredTextWithShadow(this.textRenderer,
-                "§7ESP: Kanan=ON/OFF  Kiri=Setting", cx, top + 215, 0xAAAAAA);
-        super.render(context, mouseX, mouseY, delta);
+                "§7Klik kiri = ON/OFF   |   Klik kanan = Setting",
+                this.width / 2, startY + panelH + 14, 0xAAAAAA);
+    }
+
+    private void drawCategory(DrawContext context, int mouseX, int mouseY,
+                              int x, int y, int w, int h, Tab tab, String title) {
+        // Header abu-abu
+        context.fill(x, y, x + w, y + 16, 0xFF4A4A55);
+        context.drawCenteredTextWithShadow(this.textRenderer, "§f§l" + title, x + w / 2, y + 4, 0xFFFFFF);
+
+        // Body
+        context.fill(x, y + 16, x + w, y + h, 0xE0181820);
+        // Border
+        context.fill(x, y, x + w, y + 1, 0xFF6A6A75);
+        context.fill(x, y + h - 1, x + w, y + h, 0xFF3A3A50);
+        context.fill(x, y, x + 1, y + h, 0xFF3A3A50);
+        context.fill(x + w - 1, y, x + w, y + h, 0xFF3A3A50);
+
+        int row = 0;
+        for (ModuleEntry m : modules) {
+            if (m.tab != tab) continue;
+
+            int ry = y + 20 + row * 14;
+            boolean hovered = mouseX >= x + 4 && mouseX <= x + w - 4
+                    && mouseY >= ry && mouseY <= ry + 12;
+
+            if (hovered) {
+                context.fill(x + 2, ry - 1, x + w - 2, ry + 12, 0x44FFFFFF);
+            }
+
+            boolean on = m.getter.getAsBoolean();
+            int dotColor = on ? 0xFF00FF55 : 0xFFFF3355;
+            context.fill(x + 6, ry + 3, x + 12, ry + 9, dotColor);
+
+            String name = (on ? "§a" : "§7") + m.name;
+            context.drawTextWithShadow(this.textRenderer, name, x + 16, ry + 2, 0xFFFFFF);
+
+            row++;
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        int panelW = 120;
+        int panelH = 160;
+        int gap = 6;
+        int startX = this.width / 2 - (panelW * 3 + gap * 2) / 2;
+        int startY = this.height / 2 - 100;
+
+        Tab[] tabs = { Tab.COMBAT, Tab.RENDER, Tab.PLAYER };
+        for (int t = 0; t < 3; t++) {
+            int x = startX + t * (panelW + gap);
+            int y = startY;
+            int row = 0;
+            for (ModuleEntry m : modules) {
+                if (m.tab != tabs[t]) continue;
+                int ry = y + 20 + row * 14;
+                if (mouseX >= x + 4 && mouseX <= x + panelW - 4
+                        && mouseY >= ry && mouseY <= ry + 12) {
+
+                    if (button == 0) {
+                        m.setter.accept(!m.getter.getAsBoolean());
+                        return true;
+                    }
+                    if (button == 1 && m.onSettings != null) {
+                        m.onSettings.run();
+                        return true;
+                    }
+                }
+                row++;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public boolean shouldPause() {
         return false;
+    }
+
+    private static class ModuleEntry {
+        final Tab tab;
+        final String name;
+        final BooleanSupplier getter;
+        final Consumer<Boolean> setter;
+        final Runnable onSettings;
+
+        ModuleEntry(Tab tab, String name, BooleanSupplier getter, Consumer<Boolean> setter, Runnable onSettings) {
+            this.tab = tab;
+            this.name = name;
+            this.getter = getter;
+            this.setter = setter;
+            this.onSettings = onSettings;
+        }
     }
 }
