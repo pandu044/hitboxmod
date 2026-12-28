@@ -1,6 +1,5 @@
 package com.example.hitboxmod;
 
-import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -25,6 +24,7 @@ public class HitboxScreen extends Screen {
     protected void init() {
         modules.clear();
 
+        // COMBAT
         modules.add(new ModuleEntry(Tab.COMBAT, "KillAura",
                 () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v,
                 () -> client.setScreen(new KillAuraSettingsScreen(this))));
@@ -40,37 +40,19 @@ public class HitboxScreen extends Screen {
                 () -> HitboxConfig.autoMace, v -> HitboxConfig.autoMace = v,
                 () -> client.setScreen(new MaceSettingsScreen(this))));
 
+        // RENDER
         modules.add(new ModuleEntry(Tab.RENDER, "ESP Block",
                 () -> HitboxConfig.espBlock, v -> HitboxConfig.espBlock = v,
                 () -> client.setScreen(new EspBlockSettingsScreen(this))));
 
+        // PLAYER
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoTotem",
                 () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null));
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Background foto
-        MenuBackground.ensureLoaded();
-        boolean drawn = false;
-        try {
-            context.drawTexture(
-                    RenderPipelines.GUI_TEXTURED,
-                    MenuBackground.ID,
-                    0, 0,
-                    0f, 0f,
-                    this.width, this.height,
-                    this.width, this.height
-            );
-            drawn = true;
-        } catch (Throwable ignored) {
-        }
-
-        if (drawn) {
-            context.fill(0, 0, this.width, this.height, 0x77000000);
-        } else {
-            context.fill(0, 0, this.width, this.height, 0xCC1A0A12);
-        }
+        context.fill(0, 0, this.width, this.height, 0x66000000);
 
         int panelW = 130;
         int panelH = 170;
@@ -94,7 +76,7 @@ public class HitboxScreen extends Screen {
     private void drawCategory(DrawContext context, int mouseX, int mouseY,
                               int x, int y, int w, int h, Tab tab, String title) {
         context.fill(x, y, x + w, y + 18, 0xFF4A4A55);
-        context.fill(x, y + 18, x + w, y + h, 0xE0181820);
+        context.fill(x, y + 18, x + w, y + h, 0xF0181820);
         context.fill(x, y, x + w, y + 1, 0xFF6A6A75);
         context.fill(x, y + h - 1, x + w, y + h, 0xFF3A3A50);
         context.fill(x, y, x + 1, y + h, 0xFF3A3A50);
