@@ -107,20 +107,24 @@ public class HitboxMod implements ClientModInitializer {
         ItemStack main = client.player.getMainHandStack();
         if (!isSpear(main)) return;
 
-        // Reset cooldown client setiap tick
+        // Hilangkan cooldown (spam dash + langsung serang setelah swap)
         client.attackCooldown = 0;
     }
 
     private boolean isSpear(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        return stack.isOf(Items.WOODEN_SPEAR)
-                || stack.isOf(Items.STONE_SPEAR)
-                || stack.isOf(Items.COPPER_SPEAR)
-                || stack.isOf(Items.IRON_SPEAR)
-                || stack.isOf(Items.GOLDEN_SPEAR)
-                || stack.isOf(Items.DIAMOND_SPEAR)
-                || stack.isOf(Items.NETHERITE_SPEAR)
-                || stack.getItem().toString().toLowerCase().contains("spear");
+        try {
+            return stack.isOf(Items.WOODEN_SPEAR)
+                    || stack.isOf(Items.STONE_SPEAR)
+                    || stack.isOf(Items.COPPER_SPEAR)
+                    || stack.isOf(Items.IRON_SPEAR)
+                    || stack.isOf(Items.GOLDEN_SPEAR)
+                    || stack.isOf(Items.DIAMOND_SPEAR)
+                    || stack.isOf(Items.NETHERITE_SPEAR);
+        } catch (Throwable t) {
+            String id = stack.getItem().toString().toLowerCase();
+            return id.contains("spear");
+        }
     }
 
     private void handleAutoMace(MinecraftClient client) {
