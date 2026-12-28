@@ -5,7 +5,6 @@ import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -17,7 +16,6 @@ public class HitboxScreen extends Screen {
     private enum Tab { COMBAT, RENDER, PLAYER }
 
     private final List<ModuleEntry> modules = new ArrayList<>();
-    private static final Identifier MENU_BG = Identifier.of("hitboxmod", "textures/gui/menu_bg.png");
 
     public HitboxScreen() {
         super(Text.literal("Modules"));
@@ -52,18 +50,26 @@ public class HitboxScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        // Background foto
+        MenuBackground.ensureLoaded();
+        boolean drawn = false;
         try {
             context.drawTexture(
                     RenderPipelines.GUI_TEXTURED,
-                    MENU_BG,
+                    MenuBackground.ID,
                     0, 0,
                     0f, 0f,
                     this.width, this.height,
                     this.width, this.height
             );
-            context.fill(0, 0, this.width, this.height, 0x88000000);
-        } catch (Throwable t) {
-            context.fill(0, 0, this.width, this.height, 0x66000000);
+            drawn = true;
+        } catch (Throwable ignored) {
+        }
+
+        if (drawn) {
+            context.fill(0, 0, this.width, this.height, 0x77000000);
+        } else {
+            context.fill(0, 0, this.width, this.height, 0xCC1A0A12);
         }
 
         int panelW = 130;
@@ -88,7 +94,7 @@ public class HitboxScreen extends Screen {
     private void drawCategory(DrawContext context, int mouseX, int mouseY,
                               int x, int y, int w, int h, Tab tab, String title) {
         context.fill(x, y, x + w, y + 18, 0xFF4A4A55);
-        context.fill(x, y + 18, x + w, y + h, 0xF0181820);
+        context.fill(x, y + 18, x + w, y + h, 0xE0181820);
         context.fill(x, y, x + w, y + 1, 0xFF6A6A75);
         context.fill(x, y + h - 1, x + w, y + h, 0xFF3A3A50);
         context.fill(x, y, x + 1, y + h, 0xFF3A3A50);
