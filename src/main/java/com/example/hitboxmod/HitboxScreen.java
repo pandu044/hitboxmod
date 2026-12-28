@@ -1,5 +1,6 @@
 package com.example.hitboxmod;
 
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -26,7 +27,6 @@ public class HitboxScreen extends Screen {
     protected void init() {
         modules.clear();
 
-        // COMBAT
         modules.add(new ModuleEntry(Tab.COMBAT, "KillAura",
                 () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v,
                 () -> client.setScreen(new KillAuraSettingsScreen(this))));
@@ -42,22 +42,25 @@ public class HitboxScreen extends Screen {
                 () -> HitboxConfig.autoMace, v -> HitboxConfig.autoMace = v,
                 () -> client.setScreen(new MaceSettingsScreen(this))));
 
-        // RENDER
         modules.add(new ModuleEntry(Tab.RENDER, "ESP Block",
                 () -> HitboxConfig.espBlock, v -> HitboxConfig.espBlock = v,
                 () -> client.setScreen(new EspBlockSettingsScreen(this))));
 
-        // PLAYER
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoTotem",
                 () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null));
     }
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // Background foto
         try {
-            context.drawTexture(MENU_BG, 0, 0, 0, 0, this.width, this.height, this.width, this.height);
-            // gelapin dikit biar teks kebaca
+            context.drawTexture(
+                    RenderPipelines.GUI_TEXTURED,
+                    MENU_BG,
+                    0, 0,
+                    0f, 0f,
+                    this.width, this.height,
+                    this.width, this.height
+            );
             context.fill(0, 0, this.width, this.height, 0x88000000);
         } catch (Throwable t) {
             context.fill(0, 0, this.width, this.height, 0x66000000);
