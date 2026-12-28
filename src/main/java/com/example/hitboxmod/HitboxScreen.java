@@ -4,6 +4,7 @@ import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +16,7 @@ public class HitboxScreen extends Screen {
     private enum Tab { COMBAT, RENDER, PLAYER }
 
     private final List<ModuleEntry> modules = new ArrayList<>();
+    private static final Identifier MENU_BG = Identifier.of("hitboxmod", "textures/gui/menu_bg.png");
 
     public HitboxScreen() {
         super(Text.literal("Modules"));
@@ -52,7 +54,14 @@ public class HitboxScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, this.width, this.height, 0x66000000);
+        // Background foto
+        try {
+            context.drawTexture(MENU_BG, 0, 0, 0, 0, this.width, this.height, this.width, this.height);
+            // gelapin dikit biar teks kebaca
+            context.fill(0, 0, this.width, this.height, 0x88000000);
+        } catch (Throwable t) {
+            context.fill(0, 0, this.width, this.height, 0x66000000);
+        }
 
         int panelW = 130;
         int panelH = 170;
