@@ -55,55 +55,63 @@ public class HitboxScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, this.width, this.height, 0x66000000);
 
-        int panelW = 120;
-        int panelH = 160;
-        int gap = 6;
+        int panelW = 130;
+        int panelH = 170;
+        int gap = 8;
         int startX = this.width / 2 - (panelW * 3 + gap * 2) / 2;
-        int startY = this.height / 2 - 100;
+        int startY = this.height / 2 - 105;
 
-        context.drawCenteredTextWithShadow(this.textRenderer, "§f§lModules", this.width / 2, startY - 18, 0xFFFFFF);
+        // Title (tanpa §)
+        String title = "Modules";
+        int titleW = this.textRenderer.getWidth(title);
+        context.drawText(this.textRenderer, title, this.width / 2 - titleW / 2, startY - 18, 0xFFFFFFFF, true);
 
         drawCategory(context, mouseX, mouseY, startX, startY, panelW, panelH, Tab.COMBAT, "Combat");
         drawCategory(context, mouseX, mouseY, startX + panelW + gap, startY, panelW, panelH, Tab.RENDER, "Render");
         drawCategory(context, mouseX, mouseY, startX + (panelW + gap) * 2, startY, panelW, panelH, Tab.PLAYER, "Player");
 
-        context.drawCenteredTextWithShadow(this.textRenderer,
-                "§7Klik kiri = ON/OFF   |   Klik kanan = Setting",
-                this.width / 2, startY + panelH + 14, 0xAAAAAA);
+        String hint = "Kiri = ON/OFF  |  Kanan = Setting";
+        int hintW = this.textRenderer.getWidth(hint);
+        context.drawText(this.textRenderer, hint, this.width / 2 - hintW / 2, startY + panelH + 12, 0xFFAAAAAA, true);
     }
 
     private void drawCategory(DrawContext context, int mouseX, int mouseY,
                               int x, int y, int w, int h, Tab tab, String title) {
         // Header abu-abu
-        context.fill(x, y, x + w, y + 16, 0xFF4A4A55);
-        context.drawCenteredTextWithShadow(this.textRenderer, "§f§l" + title, x + w / 2, y + 4, 0xFFFFFF);
-
+        context.fill(x, y, x + w, y + 18, 0xFF4A4A55);
         // Body
-        context.fill(x, y + 16, x + w, y + h, 0xE0181820);
+        context.fill(x, y + 18, x + w, y + h, 0xF0181820);
         // Border
         context.fill(x, y, x + w, y + 1, 0xFF6A6A75);
         context.fill(x, y + h - 1, x + w, y + h, 0xFF3A3A50);
         context.fill(x, y, x + 1, y + h, 0xFF3A3A50);
         context.fill(x + w - 1, y, x + w, y + h, 0xFF3A3A50);
 
+        // Judul kategori
+        int tw = this.textRenderer.getWidth(title);
+        context.drawText(this.textRenderer, title, x + (w - tw) / 2, y + 5, 0xFFFFFFFF, true);
+
         int row = 0;
         for (ModuleEntry m : modules) {
             if (m.tab != tab) continue;
 
-            int ry = y + 20 + row * 14;
-            boolean hovered = mouseX >= x + 4 && mouseX <= x + w - 4
-                    && mouseY >= ry && mouseY <= ry + 12;
+            int ry = y + 24 + row * 16;
+            boolean hovered = mouseX >= x + 3 && mouseX <= x + w - 3
+                    && mouseY >= ry && mouseY <= ry + 14;
 
             if (hovered) {
-                context.fill(x + 2, ry - 1, x + w - 2, ry + 12, 0x44FFFFFF);
+                context.fill(x + 2, ry - 1, x + w - 2, ry + 14, 0x55FFFFFF);
             }
 
             boolean on = m.getter.getAsBoolean();
-            int dotColor = on ? 0xFF00FF55 : 0xFFFF3355;
-            context.fill(x + 6, ry + 3, x + 12, ry + 9, dotColor);
 
-            String name = (on ? "§a" : "§7") + m.name;
-            context.drawTextWithShadow(this.textRenderer, name, x + 16, ry + 2, 0xFFFFFF);
+            // Titik status
+            int dotColor = on ? 0xFF00FF55 : 0xFFFF3355;
+            context.fill(x + 7, ry + 4, x + 13, ry + 10, dotColor);
+
+            // Nama fitur (warna langsung, tanpa §)
+            int textColor = on ? 0xFF55FF55 : 0xFFCCCCCC;
+            context.drawText(this.textRenderer, m.name, x + 18, ry + 3, textColor, true);
 
             row++;
         }
@@ -115,11 +123,11 @@ public class HitboxScreen extends Screen {
         double mouseY = click.y();
         int button = click.button();
 
-        int panelW = 120;
-        int panelH = 160;
-        int gap = 6;
+        int panelW = 130;
+        int panelH = 170;
+        int gap = 8;
         int startX = this.width / 2 - (panelW * 3 + gap * 2) / 2;
-        int startY = this.height / 2 - 100;
+        int startY = this.height / 2 - 105;
 
         Tab[] tabs = { Tab.COMBAT, Tab.RENDER, Tab.PLAYER };
         for (int t = 0; t < 3; t++) {
@@ -128,9 +136,9 @@ public class HitboxScreen extends Screen {
             int row = 0;
             for (ModuleEntry m : modules) {
                 if (m.tab != tabs[t]) continue;
-                int ry = y + 20 + row * 14;
-                if (mouseX >= x + 4 && mouseX <= x + panelW - 4
-                        && mouseY >= ry && mouseY <= ry + 12) {
+                int ry = y + 24 + row * 16;
+                if (mouseX >= x + 3 && mouseX <= x + panelW - 3
+                        && mouseY >= ry && mouseY <= ry + 14) {
 
                     if (button == 0) {
                         m.setter.accept(!m.getter.getAsBoolean());
