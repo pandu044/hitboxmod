@@ -8,7 +8,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.WorldChunk;
@@ -22,8 +21,8 @@ public class EspBlockRenderer {
 
     private static final List<EspEntry> CACHED = new ArrayList<>();
     private static int tickCounter = 0;
-    private static final int SCAN_INTERVAL = 12;
-    private static final int MAX_BLOCKS = 35;
+    private static final int SCAN_INTERVAL = 8;
+    private static final int MAX_BLOCKS = 40;
 
     private record EspEntry(BlockPos pos, int color, String name, double dist) {}
 
@@ -119,9 +118,15 @@ public class EspBlockRenderer {
             float pitch = client.player.getPitch();
             double fov = client.options.getFov().getValue();
 
-            // ===== TRACER (antena) =====
+            // ===== TRACER ke tengah block =====
             for (EspEntry e : CACHED) {
-                Vec3d target = Vec3d.ofCenter(e.pos);
+                // pusat block (bukan sudut)
+                Vec3d target = new Vec3d(
+                        e.pos.getX() + 0.5,
+                        e.pos.getY() + 0.5,
+                        e.pos.getZ() + 0.5
+                );
+
                 double dx = target.x - eye.x;
                 double dy = target.y - eye.y;
                 double dz = target.z - eye.z;
@@ -129,19 +134,26 @@ public class EspBlockRenderer {
                 double[] screen = worldToScreen(dx, dy, dz, yaw, pitch, fov, screenW, screenH);
                 if (screen == null) continue;
 
-                int sx = (int) screen[0];
-                int sy = (int) screen[1];
+                int sx = (int) Math.round(screen[0]);
+                int sy = (int) Math.round(screen[1]);
 
-                // hanya gambar kalau di depan kamera & dalam layar (dengan margin)
-                if (sx < -50 || sy < -50 || sx > screenW + 50 || sy > screenH + 50) continue;
+                // skip kalau jauh di luar layar
+                if (sx < -80 || sy < -80 || sx > screenW + 80 || sy > screenH + 80) continue;
 
                 int col = e.color | 0xFF000000;
 
-                // garis dari crosshair ke target
+                // garis dari crosshair ke block
                 drawLine(context, centerX, centerY, sx, sy, col);
 
-                // titik kecil di ujung antena
-                context.fill(sx - 2, sy - 2, sx + 2, sy + 2, col);
+                // titik di ujung (nempel ke block)
+                context.fill(sx - 2, sy - 2, sx + 3, sy + 3, col);
+
+                // kotak kecil di sekitar titik
+                int s = 4;
+                context.fill(sx - s, sy - s, sx + s, sy - s + 1, col);
+                context.fill(sx - s, sy + s - 1, sx + s, sy + s, col);
+                context.fill(sx - s, sy - s, sx - s + 1, sy + s, col);
+                context.fill(sx + s - 1, sy - s, sx + s, sy + s, col);
             }
 
             // ===== LIST KIRI =====
@@ -153,18 +165,17 @@ public class EspBlockRenderer {
             context.fill(listX - 2, listY - 4, listX + 92, listY + panelH, 0xAA000000);
             context.fill(listX - 2, listY - 4, listX + 92, listY - 3, 0xFF00FF00);
 
-            context.drawText(client.textRenderer, "§a§lESP BLOCK", listX, listY - 2, 0x00FF00, true);
+            context.drawText(client.textRenderer, "ESP BLOCK", listX, listY - 2, 0xFF00FF00, true);
 
             for (int i = 0; i < maxShow; i++) {
                 EspEntry e = CACHED.get(i);
-                String line = e.name + " §f" + (int) e.dist + "m";
-                context.drawText(client.textRenderer, line, listX, listY + 12 + i * 11, e.color, true);
+                String line = e.name + " " + (int) e.dist + "m";
+                context.drawText(client.textRenderer, line, listX, listY + 12 + i * 11, e.color | 0xFF000000, true);
             }
         } catch (Throwable ignored) {
         }
     }
 
-    /** Garis sederhana (Bresenham-style) pakai fill 1px */
     private static void drawLine(DrawContext context, int x0, int y0, int x1, int y1, int color) {
         int dx = Math.abs(x1 - x0);
         int dy = Math.abs(y1 - y0);
@@ -175,9 +186,8 @@ public class EspBlockRenderer {
         int x = x0;
         int y = y0;
         int steps = 0;
-        int maxSteps = 400; // biar gak lag
 
-        while (steps++ < maxSteps) {
+        while (steps++ < 500) {
             context.fill(x, y, x + 1, y + 1, color);
             if (x == x1 && y == y1) break;
             int e2 = 2 * err;
@@ -195,28 +205,32 @@ public class EspBlockRenderer {
     private static double[] worldToScreen(double dx, double dy, double dz,
                                          float yaw, float pitch, double fovDeg,
                                          int screenW, int screenH) {
-        // Rotate yaw
-        double yawR = Math.toRadians(-yaw);
+        // Rotasi yaw (Minecraft: yaw 0 = +Z)
+        double yawR = Math.toRadians(yaw);
         double cosY = Math.cos(yawR);
         double sinY = Math.sin(yawR);
-        double x1 = dx * cosY - dz * sinY;
-        double z1 = dx * sinY + dz * cosY;
 
-        // Rotate pitch
-        double pitchR = Math.toRadians(-pitch);
+        // putar ke ruang kamera
+        double x = dx * cosY + dz * sinY;
+        double z = -dx * sinY + dz * cosY;
+        double y = dy;
+
+        // Rotasi pitch
+        double pitchR = Math.toRadians(pitch);
         double cosP = Math.cos(pitchR);
         double sinP = Math.sin(pitchR);
-        double y1 = dy * cosP - z1 * sinP;
-        double z2 = dy * sinP + z1 * cosP;
 
-        // Di belakang kamera
-        if (z2 <= 0.1) return null;
+        double y2 = y * cosP - z * sinP;
+        double z2 = y * sinP + z * cosP;
+
+        // di belakang kamera
+        if (z2 <= 0.05) return null;
 
         double fovRad = Math.toRadians(fovDeg);
         double scale = (screenH * 0.5) / Math.tan(fovRad * 0.5);
 
-        double screenX = screenW * 0.5 + (x1 / z2) * scale;
-        double screenY = screenH * 0.5 - (y1 / z2) * scale;
+        double screenX = screenW * 0.5 + (x / z2) * scale;
+        double screenY = screenH * 0.5 - (y2 / z2) * scale;
 
         return new double[]{screenX, screenY};
     }
