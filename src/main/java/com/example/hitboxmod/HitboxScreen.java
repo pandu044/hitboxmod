@@ -26,15 +26,14 @@ public class HitboxScreen extends Screen {
 
         // COMBAT
         modules.add(new ModuleEntry(Tab.COMBAT, "KillAura",
-                () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v, null));
+                () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v,
+                () -> client.setScreen(new KillAuraSettingsScreen(this))));
         modules.add(new ModuleEntry(Tab.COMBAT, "Hitbox",
                 () -> HitboxConfig.enabled, v -> HitboxConfig.enabled = v,
                 () -> client.setScreen(new HitboxSettingsScreen(this))));
         modules.add(new ModuleEntry(Tab.COMBAT, "Reach",
                 () -> HitboxConfig.enabled, v -> HitboxConfig.enabled = v,
                 () -> client.setScreen(new HitboxSettingsScreen(this))));
-        modules.add(new ModuleEntry(Tab.COMBAT, "TargetPlayers",
-                () -> HitboxConfig.killAuraPlayersOnly, v -> HitboxConfig.killAuraPlayersOnly = v, null));
         modules.add(new ModuleEntry(Tab.COMBAT, "SpearBoost",
                 () -> HitboxConfig.spearBoost, v -> HitboxConfig.spearBoost = v, null));
         modules.add(new ModuleEntry(Tab.COMBAT, "AutoMace",
@@ -61,7 +60,6 @@ public class HitboxScreen extends Screen {
         int startX = this.width / 2 - (panelW * 3 + gap * 2) / 2;
         int startY = this.height / 2 - 105;
 
-        // Title (tanpa §)
         String title = "Modules";
         int titleW = this.textRenderer.getWidth(title);
         context.drawText(this.textRenderer, title, this.width / 2 - titleW / 2, startY - 18, 0xFFFFFFFF, true);
@@ -77,17 +75,13 @@ public class HitboxScreen extends Screen {
 
     private void drawCategory(DrawContext context, int mouseX, int mouseY,
                               int x, int y, int w, int h, Tab tab, String title) {
-        // Header abu-abu
         context.fill(x, y, x + w, y + 18, 0xFF4A4A55);
-        // Body
         context.fill(x, y + 18, x + w, y + h, 0xF0181820);
-        // Border
         context.fill(x, y, x + w, y + 1, 0xFF6A6A75);
         context.fill(x, y + h - 1, x + w, y + h, 0xFF3A3A50);
         context.fill(x, y, x + 1, y + h, 0xFF3A3A50);
         context.fill(x + w - 1, y, x + w, y + h, 0xFF3A3A50);
 
-        // Judul kategori
         int tw = this.textRenderer.getWidth(title);
         context.drawText(this.textRenderer, title, x + (w - tw) / 2, y + 5, 0xFFFFFFFF, true);
 
@@ -104,12 +98,9 @@ public class HitboxScreen extends Screen {
             }
 
             boolean on = m.getter.getAsBoolean();
-
-            // Titik status
             int dotColor = on ? 0xFF00FF55 : 0xFFFF3355;
             context.fill(x + 7, ry + 4, x + 13, ry + 10, dotColor);
 
-            // Nama fitur (warna langsung, tanpa §)
             int textColor = on ? 0xFF55FF55 : 0xFFCCCCCC;
             context.drawText(this.textRenderer, m.name, x + 18, ry + 3, textColor, true);
 
