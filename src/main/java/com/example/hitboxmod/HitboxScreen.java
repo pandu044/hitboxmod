@@ -39,15 +39,27 @@ public class HitboxScreen extends Screen {
         modules.add(new ModuleEntry(Tab.COMBAT, "AutoMace",
                 () -> HitboxConfig.autoMace, v -> HitboxConfig.autoMace = v,
                 () -> client.setScreen(new MaceSettingsScreen(this))));
+        modules.add(new ModuleEntry(Tab.COMBAT, "TriggerBot",
+                () -> HitboxConfig.triggerBot, v -> HitboxConfig.triggerBot = v, null));
+        modules.add(new ModuleEntry(Tab.COMBAT, "Criticals",
+                () -> HitboxConfig.criticals, v -> HitboxConfig.criticals = v, null));
 
         // RENDER
         modules.add(new ModuleEntry(Tab.RENDER, "ESP Block",
                 () -> HitboxConfig.espBlock, v -> HitboxConfig.espBlock = v,
                 () -> client.setScreen(new EspBlockSettingsScreen(this))));
+        modules.add(new ModuleEntry(Tab.RENDER, "Player ESP",
+                () -> HitboxConfig.playerEsp, v -> HitboxConfig.playerEsp = v, null));
+        modules.add(new ModuleEntry(Tab.RENDER, "Fullbright",
+                () -> HitboxConfig.fullbright, v -> HitboxConfig.fullbright = v, null));
 
         // PLAYER
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoTotem",
                 () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null));
+        modules.add(new ModuleEntry(Tab.PLAYER, "AutoSprint",
+                () -> HitboxConfig.autoSprint, v -> HitboxConfig.autoSprint = v, null));
+        modules.add(new ModuleEntry(Tab.PLAYER, "AutoEat",
+                () -> HitboxConfig.autoEat, v -> HitboxConfig.autoEat = v, null));
     }
 
     @Override
@@ -55,10 +67,10 @@ public class HitboxScreen extends Screen {
         context.fill(0, 0, this.width, this.height, 0x66000000);
 
         int panelW = 130;
-        int panelH = 170;
+        int panelH = 200;
         int gap = 8;
         int startX = this.width / 2 - (panelW * 3 + gap * 2) / 2;
-        int startY = this.height / 2 - 105;
+        int startY = this.height / 2 - 120;
 
         String title = "Modules";
         int titleW = this.textRenderer.getWidth(title);
@@ -88,22 +100,14 @@ public class HitboxScreen extends Screen {
         int row = 0;
         for (ModuleEntry m : modules) {
             if (m.tab != tab) continue;
-
             int ry = y + 24 + row * 16;
             boolean hovered = mouseX >= x + 3 && mouseX <= x + w - 3
                     && mouseY >= ry && mouseY <= ry + 14;
-
-            if (hovered) {
-                context.fill(x + 2, ry - 1, x + w - 2, ry + 14, 0x55FFFFFF);
-            }
+            if (hovered) context.fill(x + 2, ry - 1, x + w - 2, ry + 14, 0x55FFFFFF);
 
             boolean on = m.getter.getAsBoolean();
-            int dotColor = on ? 0xFF00FF55 : 0xFFFF3355;
-            context.fill(x + 7, ry + 4, x + 13, ry + 10, dotColor);
-
-            int textColor = on ? 0xFF55FF55 : 0xFFCCCCCC;
-            context.drawText(this.textRenderer, m.name, x + 18, ry + 3, textColor, true);
-
+            context.fill(x + 7, ry + 4, x + 13, ry + 10, on ? 0xFF00FF55 : 0xFFFF3355);
+            context.drawText(this.textRenderer, m.name, x + 18, ry + 3, on ? 0xFF55FF55 : 0xFFCCCCCC, true);
             row++;
         }
     }
@@ -115,10 +119,10 @@ public class HitboxScreen extends Screen {
         int button = click.button();
 
         int panelW = 130;
-        int panelH = 170;
+        int panelH = 200;
         int gap = 8;
         int startX = this.width / 2 - (panelW * 3 + gap * 2) / 2;
-        int startY = this.height / 2 - 105;
+        int startY = this.height / 2 - 120;
 
         Tab[] tabs = { Tab.COMBAT, Tab.RENDER, Tab.PLAYER };
         for (int t = 0; t < 3; t++) {
@@ -130,7 +134,6 @@ public class HitboxScreen extends Screen {
                 int ry = y + 24 + row * 16;
                 if (mouseX >= x + 3 && mouseX <= x + panelW - 3
                         && mouseY >= ry && mouseY <= ry + 14) {
-
                     if (button == 0) {
                         m.setter.accept(!m.getter.getAsBoolean());
                         return true;
