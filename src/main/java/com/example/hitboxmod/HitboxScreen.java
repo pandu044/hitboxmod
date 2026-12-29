@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 
 public class HitboxScreen extends Screen {
 
-    private enum Tab { COMBAT, RENDER, PLAYER }
+    private enum Tab { COMBAT, RENDER, MOVEMENT, PLAYER }
 
     private final List<ModuleEntry> modules = new ArrayList<>();
 
@@ -24,7 +24,7 @@ public class HitboxScreen extends Screen {
     protected void init() {
         modules.clear();
 
-        // COMBAT
+        // ===== COMBAT =====
         modules.add(new ModuleEntry(Tab.COMBAT, "KillAura",
                 () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v,
                 () -> client.setScreen(new KillAuraSettingsScreen(this))));
@@ -56,7 +56,7 @@ public class HitboxScreen extends Screen {
         modules.add(new ModuleEntry(Tab.COMBAT, "ReachHUD",
                 () -> HitboxConfig.reachHud, v -> HitboxConfig.reachHud = v, null));
 
-        // RENDER
+        // ===== RENDER =====
         modules.add(new ModuleEntry(Tab.RENDER, "ESP Block",
                 () -> HitboxConfig.espBlock, v -> HitboxConfig.espBlock = v,
                 () -> client.setScreen(new EspBlockSettingsScreen(this))));
@@ -69,31 +69,33 @@ public class HitboxScreen extends Screen {
         modules.add(new ModuleEntry(Tab.RENDER, "Nametag",
                 () -> HitboxConfig.nametag, v -> HitboxConfig.nametag = v, null));
 
-        // PLAYER
+        // ===== MOVEMENT =====
+        modules.add(new ModuleEntry(Tab.MOVEMENT, "AutoSprint",
+                () -> HitboxConfig.autoSprint, v -> HitboxConfig.autoSprint = v, null));
+        modules.add(new ModuleEntry(Tab.MOVEMENT, "Step",
+                () -> HitboxConfig.step, v -> HitboxConfig.step = v, null));
+        modules.add(new ModuleEntry(Tab.MOVEMENT, "Speed",
+                () -> HitboxConfig.speed, v -> HitboxConfig.speed = v, null));
+        modules.add(new ModuleEntry(Tab.MOVEMENT, "NoFall",
+                () -> HitboxConfig.noFall, v -> HitboxConfig.noFall = v, null));
+        modules.add(new ModuleEntry(Tab.MOVEMENT, "Jesus",
+                () -> HitboxConfig.jesus, v -> HitboxConfig.jesus = v, null));
+        modules.add(new ModuleEntry(Tab.MOVEMENT, "SafeWalk",
+                () -> HitboxConfig.safeWalk, v -> HitboxConfig.safeWalk = v, null));
+        modules.add(new ModuleEntry(Tab.MOVEMENT, "BunnyHop",
+                () -> HitboxConfig.bunnyHop, v -> HitboxConfig.bunnyHop = v, null));
+        modules.add(new ModuleEntry(Tab.MOVEMENT, "SprintReset",
+                () -> HitboxConfig.sprintReset, v -> HitboxConfig.sprintReset = v, null));
+
+        // ===== PLAYER / UTILITY =====
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoTotem",
                 () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null));
-        modules.add(new ModuleEntry(Tab.PLAYER, "AutoSprint",
-                () -> HitboxConfig.autoSprint, v -> HitboxConfig.autoSprint = v, null));
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoEat",
                 () -> HitboxConfig.autoEat, v -> HitboxConfig.autoEat = v, null));
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoArmor",
                 () -> HitboxConfig.autoArmor, v -> HitboxConfig.autoArmor = v, null));
         modules.add(new ModuleEntry(Tab.PLAYER, "MidPearl",
                 () -> HitboxConfig.middlePearl, v -> HitboxConfig.middlePearl = v, null));
-        modules.add(new ModuleEntry(Tab.PLAYER, "Step",
-                () -> HitboxConfig.step, v -> HitboxConfig.step = v, null));
-        modules.add(new ModuleEntry(Tab.PLAYER, "Speed",
-                () -> HitboxConfig.speed, v -> HitboxConfig.speed = v, null));
-        modules.add(new ModuleEntry(Tab.PLAYER, "NoFall",
-                () -> HitboxConfig.noFall, v -> HitboxConfig.noFall = v, null));
-        modules.add(new ModuleEntry(Tab.PLAYER, "Jesus",
-                () -> HitboxConfig.jesus, v -> HitboxConfig.jesus = v, null));
-        modules.add(new ModuleEntry(Tab.PLAYER, "SafeWalk",
-                () -> HitboxConfig.safeWalk, v -> HitboxConfig.safeWalk = v, null));
-        modules.add(new ModuleEntry(Tab.PLAYER, "BunnyHop",
-                () -> HitboxConfig.bunnyHop, v -> HitboxConfig.bunnyHop = v, null));
-        modules.add(new ModuleEntry(Tab.PLAYER, "SprintReset",
-                () -> HitboxConfig.sprintReset, v -> HitboxConfig.sprintReset = v, null));
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoTool",
                 () -> HitboxConfig.autoTool, v -> HitboxConfig.autoTool = v, null));
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoPotion",
@@ -106,23 +108,25 @@ public class HitboxScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, this.width, this.height, 0x66000000);
 
-        int panelW = 130;
-        int panelH = 280;
-        int gap = 8;
-        int startX = this.width / 2 - (panelW * 3 + gap * 2) / 2;
-        int startY = this.height / 2 - 150;
+        int panelW = 100;
+        int panelH = 260;
+        int gap = 6;
+        int totalW = panelW * 4 + gap * 3;
+        int startX = this.width / 2 - totalW / 2;
+        int startY = this.height / 2 - 140;
 
         String title = "Modules";
         int titleW = this.textRenderer.getWidth(title);
-        context.drawText(this.textRenderer, title, this.width / 2 - titleW / 2, startY - 18, 0xFFFFFFFF, true);
+        context.drawText(this.textRenderer, title, this.width / 2 - titleW / 2, startY - 16, 0xFFFFFFFF, true);
 
         drawCategory(context, mouseX, mouseY, startX, startY, panelW, panelH, Tab.COMBAT, "Combat");
-        drawCategory(context, mouseX, mouseY, startX + panelW + gap, startY, panelW, panelH, Tab.RENDER, "Render");
-        drawCategory(context, mouseX, mouseY, startX + (panelW + gap) * 2, startY, panelW, panelH, Tab.PLAYER, "Player");
+        drawCategory(context, mouseX, mouseY, startX + (panelW + gap), startY, panelW, panelH, Tab.RENDER, "Render");
+        drawCategory(context, mouseX, mouseY, startX + (panelW + gap) * 2, startY, panelW, panelH, Tab.MOVEMENT, "Movement");
+        drawCategory(context, mouseX, mouseY, startX + (panelW + gap) * 3, startY, panelW, panelH, Tab.PLAYER, "Player");
 
         String hint = "Kiri = ON/OFF  |  Kanan = Setting";
         int hintW = this.textRenderer.getWidth(hint);
-        context.drawText(this.textRenderer, hint, this.width / 2 - hintW / 2, startY + panelH + 12, 0xFFAAAAAA, true);
+        context.drawText(this.textRenderer, hint, this.width / 2 - hintW / 2, startY + panelH + 10, 0xFFAAAAAA, true);
     }
 
     private void drawCategory(DrawContext context, int mouseX, int mouseY,
@@ -145,8 +149,8 @@ public class HitboxScreen extends Screen {
             boolean hovered = mouseX >= x + 3 && mouseX <= x + w - 3 && mouseY >= ry && mouseY <= ry + 14;
             if (hovered) context.fill(x + 2, ry - 1, x + w - 2, ry + 14, 0x55FFFFFF);
             boolean on = m.getter.getAsBoolean();
-            context.fill(x + 7, ry + 4, x + 13, ry + 10, on ? 0xFF00FF55 : 0xFFFF3355);
-            context.drawText(this.textRenderer, m.name, x + 18, ry + 3, on ? 0xFF55FF55 : 0xFFCCCCCC, true);
+            context.fill(x + 6, ry + 4, x + 12, ry + 10, on ? 0xFF00FF55 : 0xFFFF3355);
+            context.drawText(this.textRenderer, m.name, x + 16, ry + 3, on ? 0xFF55FF55 : 0xFFCCCCCC, true);
             row++;
         }
     }
@@ -157,14 +161,15 @@ public class HitboxScreen extends Screen {
         double mouseY = click.y();
         int button = click.button();
 
-        int panelW = 130;
-        int panelH = 280;
-        int gap = 8;
-        int startX = this.width / 2 - (panelW * 3 + gap * 2) / 2;
-        int startY = this.height / 2 - 150;
+        int panelW = 100;
+        int panelH = 260;
+        int gap = 6;
+        int totalW = panelW * 4 + gap * 3;
+        int startX = this.width / 2 - totalW / 2;
+        int startY = this.height / 2 - 140;
 
-        Tab[] tabs = { Tab.COMBAT, Tab.RENDER, Tab.PLAYER };
-        for (int t = 0; t < 3; t++) {
+        Tab[] tabs = { Tab.COMBAT, Tab.RENDER, Tab.MOVEMENT, Tab.PLAYER };
+        for (int t = 0; t < 4; t++) {
             int x = startX + t * (panelW + gap);
             int y = startY;
             int row = 0;
