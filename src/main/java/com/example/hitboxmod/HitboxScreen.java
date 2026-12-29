@@ -24,7 +24,6 @@ public class HitboxScreen extends class_437 {
     protected void method_25426() {
         modules.clear();
 
-        // COMBAT
         modules.add(new ModuleEntry(Tab.COMBAT, "KillAura",
                 () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v,
                 () -> field_22787.method_1507(new KillAuraSettingsScreen(this))));
@@ -46,16 +45,12 @@ public class HitboxScreen extends class_437 {
         modules.add(new ModuleEntry(Tab.COMBAT, "Velocity",
                 () -> HitboxConfig.velocity, v -> HitboxConfig.velocity = v, null));
 
-        // RENDER
         modules.add(new ModuleEntry(Tab.RENDER, "ESP Block",
                 () -> HitboxConfig.espBlock, v -> HitboxConfig.espBlock = v,
                 () -> field_22787.method_1507(new EspBlockSettingsScreen(this))));
         modules.add(new ModuleEntry(Tab.RENDER, "Player ESP",
                 () -> HitboxConfig.playerEsp, v -> HitboxConfig.playerEsp = v, null));
-        modules.add(new ModuleEntry(Tab.RENDER, "Fullbright",
-                () -> HitboxConfig.fullbright, v -> HitboxConfig.fullbright = v, null));
 
-        // PLAYER
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoTotem",
                 () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null));
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoSprint",
@@ -66,6 +61,8 @@ public class HitboxScreen extends class_437 {
                 () -> HitboxConfig.autoArmor, v -> HitboxConfig.autoArmor = v, null));
         modules.add(new ModuleEntry(Tab.PLAYER, "MidPearl",
                 () -> HitboxConfig.middlePearl, v -> HitboxConfig.middlePearl = v, null));
+        modules.add(new ModuleEntry(Tab.PLAYER, "Step",
+                () -> HitboxConfig.step, v -> HitboxConfig.step = v, null));
     }
 
     @Override
@@ -112,7 +109,6 @@ public class HitboxScreen extends class_437 {
             if (hovered) {
                 context.method_25294(x + 2, ry - 1, x + w - 2, ry + 14, 0x55FFFFFF);
             }
-
             boolean on = m.getter.getAsBoolean();
             context.method_25294(x + 7, ry + 4, x + 13, ry + 10, on ? 0xFF00FF55 : 0xFFFF3355);
             context.method_51433(this.field_22793, m.name, x + 18, ry + 3, on ? 0xFF55FF55 : 0xFFCCCCCC, true);
