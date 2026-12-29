@@ -55,70 +55,17 @@ public class HitboxMod implements ClientModInitializer {
                 return;
             }
 
-            try {
-                applyReach(client);
-            } catch (Exception ignored) {
-            }
-            try {
-                if (HitboxConfig.autoTotem) {
-                    handleAutoTotem(client);
-                }
-            } catch (Exception ignored) {
-            }
-            try {
-                if (HitboxConfig.killAura) {
-                    handleKillAura(client);
-                }
-            } catch (Exception ignored) {
-            }
-            try {
-                if (HitboxConfig.autoMace) {
-                    handleAutoMace(client);
-                }
-            } catch (Exception ignored) {
-            }
-            try {
-                if (HitboxConfig.spearBoost) {
-                    handleSpearBoost(client);
-                }
-            } catch (Exception ignored) {
-            }
-            try {
-                if (HitboxConfig.autoSprint) {
-                    handleAutoSprint(client);
-                }
-            } catch (Exception ignored) {
-            }
-            try {
-                if (HitboxConfig.step) {
-                    handleStep(client);
-                }
-            } catch (Exception ignored) {
-            }
-            try {
-                if (HitboxConfig.triggerBot) {
-                    handleTriggerBot(client);
-                }
-            } catch (Exception ignored) {
-            }
-            try {
-                if (HitboxConfig.autoEat) {
-                    handleAutoEat(client);
-                }
-            } catch (Exception ignored) {
-            }
-            try {
-                if (HitboxConfig.velocity) {
-                    handleVelocity(client);
-                }
-            } catch (Exception ignored) {
-            }
-            try {
-                if (HitboxConfig.middlePearl) {
-                    handleMiddlePearl(client);
-                }
-            } catch (Exception ignored) {
-            }
+            try { applyReach(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.autoTotem) handleAutoTotem(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.killAura) handleKillAura(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.autoMace) handleAutoMace(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.spearBoost) handleSpearBoost(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.autoSprint) handleAutoSprint(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.step) handleStep(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.triggerBot) handleTriggerBot(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.autoEat) handleAutoEat(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.velocity) handleVelocity(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.middlePearl) handleMiddlePearl(client); } catch (Exception ignored) {}
         });
 
         HudRenderCallback.EVENT.register((context, tick) -> {
@@ -155,11 +102,7 @@ public class HitboxMod implements ClientModInitializer {
             if (inst != null) {
                 inst.setBaseValue(1.25);
             }
-        } catch (Throwable t) {
-            try {
-                p.setStepHeight(1.25f);
-            } catch (Throwable ignored) {
-            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -248,11 +191,7 @@ public class HitboxMod implements ClientModInitializer {
         client.attackCooldown = 0;
         try {
             client.player.getItemCooldownManager().set(main, 0);
-        } catch (Throwable t) {
-            try {
-                client.player.getItemCooldownManager().set(main.getItem(), 0);
-            } catch (Throwable ignored) {
-            }
+        } catch (Throwable ignored) {
         }
     }
 
