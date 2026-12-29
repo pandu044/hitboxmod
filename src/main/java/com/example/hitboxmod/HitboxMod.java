@@ -4,25 +4,25 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.minecraft.class_1268;
-import net.minecraft.class_1297;
-import net.minecraft.class_1309;
-import net.minecraft.class_1657;
-import net.minecraft.class_1661;
-import net.minecraft.class_1713;
-import net.minecraft.class_1799;
-import net.minecraft.class_1802;
-import net.minecraft.class_238;
-import net.minecraft.class_239;
-import net.minecraft.class_243;
-import net.minecraft.class_2960;
-import net.minecraft.class_304;
-import net.minecraft.class_310;
-import net.minecraft.class_332;
-import net.minecraft.class_3675;
-import net.minecraft.class_3966;
-import net.minecraft.class_5134;
-import net.minecraft.class_746;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -30,7 +30,7 @@ import java.util.List;
 
 public class HitboxMod implements ClientModInitializer {
 
-    public static class_304 openMenu;
+    public static KeyBinding openMenu;
     private static boolean wasOnGround = true;
     private static boolean pearlClick = false;
 
@@ -38,34 +38,87 @@ public class HitboxMod implements ClientModInitializer {
     public void onInitializeClient() {
         EspBlockRenderer.register();
 
-        openMenu = KeyBindingHelper.registerKeyBinding(new class_304(
+        openMenu = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.hitboxmod.menu",
-                class_3675.class_307.field_1668,
+                InputUtil.Type.KEYSYM,
                 GLFW.GLFW_KEY_M,
-                class_304.class_11900.method_74698(class_2960.method_60655("hitboxmod", "main"))
+                KeyBinding.Category.create(Identifier.of("hitboxmod", "main"))
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (openMenu.method_1436()) {
-                if (client.field_1755 == null) {
-                    client.method_1507(new HitboxScreen());
+            while (openMenu.wasPressed()) {
+                if (client.currentScreen == null) {
+                    client.setScreen(new HitboxScreen());
                 }
             }
-            if (client.field_1724 == null) {
+            if (client.player == null) {
                 return;
             }
 
-            try { applyReach(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.autoTotem) handleAutoTotem(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.killAura) handleKillAura(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.autoMace) handleAutoMace(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.spearBoost) handleSpearBoost(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.autoSprint) handleAutoSprint(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.step) handleStep(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.triggerBot) handleTriggerBot(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.autoEat) handleAutoEat(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.velocity) handleVelocity(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.middlePearl) handleMiddlePearl(client); } catch (Exception ignored) {}
+            try {
+                applyReach(client);
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.autoTotem) {
+                    handleAutoTotem(client);
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.killAura) {
+                    handleKillAura(client);
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.autoMace) {
+                    handleAutoMace(client);
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.spearBoost) {
+                    handleSpearBoost(client);
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.autoSprint) {
+                    handleAutoSprint(client);
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.step) {
+                    handleStep(client);
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.triggerBot) {
+                    handleTriggerBot(client);
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.autoEat) {
+                    handleAutoEat(client);
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.velocity) {
+                    handleVelocity(client);
+                }
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.middlePearl) {
+                    handleMiddlePearl(client);
+                }
+            } catch (Exception ignored) {
+            }
         });
 
         HudRenderCallback.EVENT.register((context, tick) -> {
@@ -78,70 +131,70 @@ public class HitboxMod implements ClientModInitializer {
         });
     }
 
-    private void applyReach(class_310 client) {
+    private void applyReach(MinecraftClient client) {
         double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
-        var inst = client.field_1724.method_5996(class_5134.field_47759);
-        if (inst != null && inst.method_6201() != reach) {
-            inst.method_6192(reach);
+        var inst = client.player.getAttributeInstance(EntityAttributes.ENTITY_INTERACTION_RANGE);
+        if (inst != null && inst.getBaseValue() != reach) {
+            inst.setBaseValue(reach);
         }
     }
 
-    private void handleAutoSprint(class_310 client) {
-        if (client.field_1724.field_6250 > 0.01f) {
-            client.field_1724.method_5728(true);
+    private void handleAutoSprint(MinecraftClient client) {
+        if (client.player.forwardSpeed > 0.01f) {
+            client.player.setSprinting(true);
         }
     }
 
-    private void handleStep(class_310 client) {
-        class_746 p = client.field_1724;
+    private void handleStep(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
         if (p == null) {
             return;
         }
         try {
-            p.method_49477(1.25f);
+            var inst = p.getAttributeInstance(EntityAttributes.STEP_HEIGHT);
+            if (inst != null) {
+                inst.setBaseValue(1.25);
+            }
         } catch (Throwable t) {
             try {
-                var inst = p.method_5996(class_5134.field_23716);
-                if (inst != null) {
-                    inst.method_6192(1.25);
-                }
+                p.setStepHeight(1.25f);
             } catch (Throwable ignored) {
             }
         }
     }
 
-    private void handleTriggerBot(class_310 client) {
-        if (client.field_1761 == null || client.field_1765 == null) {
+    private void handleTriggerBot(MinecraftClient client) {
+        if (client.interactionManager == null || client.crosshairTarget == null) {
             return;
         }
-        if (client.field_1765.method_17783() != class_239.class_240.field_1331) {
+        if (client.crosshairTarget.getType() != HitResult.Type.ENTITY) {
             return;
         }
-        class_1297 e = ((class_3966) client.field_1765).method_17782();
-        if (!(e instanceof class_1309) || e == client.field_1724) {
+        Entity e = ((EntityHitResult) client.crosshairTarget).getEntity();
+        if (!(e instanceof LivingEntity) || e == client.player) {
             return;
         }
         try {
-            if (client.field_1724.method_7261(0.5f) < 0.9f) {
+            if (client.player.getAttackCooldownProgress(0.5f) < 0.9f) {
                 return;
             }
         } catch (Throwable ignored) {
         }
-        client.field_1761.method_2918(client.field_1724, e);
-        client.field_1724.method_6104(class_1268.field_5808);
+        client.interactionManager.attackEntity(client.player, e);
+        client.player.swingHand(Hand.MAIN_HAND);
     }
 
-    private void handleAutoEat(class_310 client) {
-        class_746 p = client.field_1724;
-        if (p.method_7344().method_7586() > 14 || p.method_6115()) {
+    private void handleAutoEat(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
+        if (p.getHungerManager().getFoodLevel() > 14 || p.isUsingItem()) {
             return;
         }
         for (int i = 0; i < 9; i++) {
-            class_1799 st = p.method_31548().method_5438(i);
-            if (st.method_7960()) {
+            ItemStack st = p.getInventory().getStack(i);
+            if (st.isEmpty()) {
                 continue;
             }
-            String n = st.method_7909().toString().toLowerCase();
+            String n = st.getItem().toString().toLowerCase();
             boolean food = n.contains("apple") || n.contains("bread") || n.contains("cooked")
                     || n.contains("beef") || n.contains("pork") || n.contains("chicken")
                     || n.contains("carrot") || n.contains("potato") || n.contains("cookie")
@@ -149,77 +202,77 @@ public class HitboxMod implements ClientModInitializer {
             if (!food) {
                 continue;
             }
-            p.method_31548().method_61496(i);
-            if (client.field_1761 != null) {
-                client.field_1761.method_2919(p, class_1268.field_5808);
+            p.getInventory().setSelectedSlot(i);
+            if (client.interactionManager != null) {
+                client.interactionManager.interactItem(p, Hand.MAIN_HAND);
             }
             return;
         }
     }
 
-    private void renderPlayerEsp(class_332 context) {
-        class_310 client = class_310.method_1551();
-        if (client.field_1724 == null || client.field_1687 == null || client.field_1755 != null) {
+    private void renderPlayerEsp(DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null || client.currentScreen != null) {
             return;
         }
         List<String> lines = new ArrayList<>();
-        class_243 me = client.field_1724.method_73189();
-        for (class_1657 p : client.field_1687.method_18456()) {
-            if (p == client.field_1724) {
+        Vec3d me = client.player.getEntityPos();
+        for (PlayerEntity p : client.world.getPlayers()) {
+            if (p == client.player) {
                 continue;
             }
-            double d = me.method_1022(p.method_73189());
+            double d = me.distanceTo(p.getEntityPos());
             if (d <= 64) {
-                lines.add(p.method_5477().getString() + " " + (int) d + "m");
+                lines.add(p.getName().getString() + " " + (int) d + "m");
             }
         }
         int y = 140;
-        context.method_25294(2, y - 4, 110, y + 14 + Math.min(lines.size(), 8) * 11, 0xAA000000);
-        context.method_51433(client.field_1772, "PLAYER ESP", 4, y - 2, 0xFF55FFFF, true);
+        context.fill(2, y - 4, 110, y + 14 + Math.min(lines.size(), 8) * 11, 0xAA000000);
+        context.drawText(client.textRenderer, "PLAYER ESP", 4, y - 2, 0xFF55FFFF, true);
         for (int i = 0; i < Math.min(lines.size(), 8); i++) {
-            context.method_51433(client.field_1772, lines.get(i), 4, y + 12 + i * 11, 0xFFFFFFFF, true);
+            context.drawText(client.textRenderer, lines.get(i), 4, y + 12 + i * 11, 0xFFFFFFFF, true);
         }
     }
 
-    private void handleSpearBoost(class_310 client) {
-        if (client.field_1724 == null) {
+    private void handleSpearBoost(MinecraftClient client) {
+        if (client.player == null) {
             return;
         }
-        class_1799 main = client.field_1724.method_6047();
-        if (main.method_7960()) {
+        ItemStack main = client.player.getMainHandStack();
+        if (main.isEmpty()) {
             return;
         }
-        if (!main.method_7909().toString().toLowerCase().contains("spear")) {
+        if (!main.getItem().toString().toLowerCase().contains("spear")) {
             return;
         }
-        client.field_1771 = 0;
+        client.attackCooldown = 0;
         try {
-            client.field_1724.method_7357().method_7906(main.method_7909(), 0);
+            client.player.getItemCooldownManager().set(main, 0);
         } catch (Throwable t) {
             try {
-                client.field_1724.method_7357().method_7906(main, 0);
+                client.player.getItemCooldownManager().set(main.getItem(), 0);
             } catch (Throwable ignored) {
             }
         }
     }
 
-    private void handleVelocity(class_310 client) {
-        class_746 p = client.field_1724;
+    private void handleVelocity(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
         if (p == null) {
             return;
         }
-        class_243 v = p.method_18798();
-        if (Math.abs(v.field_1352) < 0.01 && Math.abs(v.field_1350) < 0.01) {
+        Vec3d v = p.getVelocity();
+        if (Math.abs(v.x) < 0.01 && Math.abs(v.z) < 0.01) {
             return;
         }
-        p.method_18799(new class_243(v.field_1352 * 0.25, v.field_1351, v.field_1350 * 0.25));
+        p.setVelocity(v.x * 0.25, v.y, v.z * 0.25);
     }
 
-    private void handleMiddlePearl(class_310 client) {
-        if (client.field_1724 == null || client.field_1761 == null) {
+    private void handleMiddlePearl(MinecraftClient client) {
+        if (client.player == null || client.interactionManager == null) {
             return;
         }
-        long window = client.method_22683().method_4490();
+        long window = client.getWindow().getHandle();
         boolean down = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_MIDDLE) == GLFW.GLFW_PRESS;
         if (!down) {
             pearlClick = false;
@@ -230,42 +283,42 @@ public class HitboxMod implements ClientModInitializer {
         }
         pearlClick = true;
 
-        class_746 p = client.field_1724;
-        class_1661 inv = p.method_31548();
+        ClientPlayerEntity p = client.player;
+        PlayerInventory inv = p.getInventory();
         for (int i = 0; i < 9; i++) {
-            class_1799 st = inv.method_5438(i);
-            if (st.method_7960()) {
+            ItemStack st = inv.getStack(i);
+            if (st.isEmpty()) {
                 continue;
             }
-            if (!st.method_7909().toString().toLowerCase().contains("pearl")) {
+            if (!st.getItem().toString().toLowerCase().contains("pearl")) {
                 continue;
             }
-            inv.method_61496(i);
-            client.field_1761.method_2919(p, class_1268.field_5808);
+            inv.setSelectedSlot(i);
+            client.interactionManager.interactItem(p, Hand.MAIN_HAND);
             return;
         }
     }
 
-    private void handleAutoMace(class_310 client) {
-        class_746 player = client.field_1724;
-        if (client.field_1687 == null || client.field_1761 == null) {
+    private void handleAutoMace(MinecraftClient client) {
+        ClientPlayerEntity player = client.player;
+        if (client.world == null || client.interactionManager == null) {
             return;
         }
-        boolean onGround = player.method_24828();
+        boolean onGround = player.isOnGround();
         boolean jumped = wasOnGround && !onGround;
         wasOnGround = onGround;
         if (!jumped) {
             return;
         }
 
-        class_1657 nearest = null;
+        PlayerEntity nearest = null;
         double best = HitboxConfig.maceDistance;
-        class_243 myPos = player.method_73189();
-        for (class_1657 other : client.field_1687.method_18456()) {
+        Vec3d myPos = player.getEntityPos();
+        for (PlayerEntity other : client.world.getPlayers()) {
             if (other == player) {
                 continue;
             }
-            double dist = myPos.method_1022(other.method_73189());
+            double dist = myPos.distanceTo(other.getEntityPos());
             if (dist < best) {
                 best = dist;
                 nearest = other;
@@ -276,10 +329,10 @@ public class HitboxMod implements ClientModInitializer {
         }
 
         int maceSlot = -1;
-        class_1661 inv = player.method_31548();
+        PlayerInventory inv = player.getInventory();
         for (int i = 0; i < 9; i++) {
-            class_1799 st = inv.method_5438(i);
-            if (!st.method_7960() && st.method_31574(class_1802.field_49814)) {
+            ItemStack st = inv.getStack(i);
+            if (!st.isEmpty() && st.isOf(Items.MACE)) {
                 maceSlot = i;
                 break;
             }
@@ -287,48 +340,48 @@ public class HitboxMod implements ClientModInitializer {
         if (maceSlot < 0) {
             return;
         }
-        inv.method_61496(maceSlot);
+        inv.setSelectedSlot(maceSlot);
         if (best <= 6.0) {
-            client.field_1761.method_2918(player, nearest);
-            player.method_6104(class_1268.field_5808);
+            client.interactionManager.attackEntity(player, nearest);
+            player.swingHand(Hand.MAIN_HAND);
         }
     }
 
-    private void handleKillAura(class_310 client) {
-        class_746 player = client.field_1724;
-        if (client.field_1687 == null || client.field_1761 == null) {
+    private void handleKillAura(MinecraftClient client) {
+        ClientPlayerEntity player = client.player;
+        if (client.world == null || client.interactionManager == null) {
             return;
         }
         try {
-            if (player.method_7261(0.5f) < 0.9f) {
+            if (player.getAttackCooldownProgress(0.5f) < 0.9f) {
                 return;
             }
         } catch (Throwable ignored) {
         }
 
         double range = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
-        class_243 eye = player.method_33571();
-        class_1297 best = null;
+        Vec3d eye = player.getEyePos();
+        Entity best = null;
         double bestDist = range;
-        class_238 box = player.method_5829().method_1014(range);
+        Box box = player.getBoundingBox().expand(range);
 
-        for (class_1297 e : client.field_1687.method_8335(player, box)) {
-            if (!(e instanceof class_1309 living)) {
+        for (Entity e : client.world.getOtherEntities(player, box)) {
+            if (!(e instanceof LivingEntity living)) {
                 continue;
             }
-            if (!living.method_5805()) {
+            if (!living.isAlive()) {
                 continue;
             }
             if (e == player) {
                 continue;
             }
-            if (HitboxConfig.killAuraPlayersOnly && !(e instanceof class_1657)) {
+            if (HitboxConfig.killAuraPlayersOnly && !(e instanceof PlayerEntity)) {
                 continue;
             }
-            if (HitboxConfig.criticals && (player.method_24828() || player.method_18798().field_1351 >= -0.08)) {
+            if (HitboxConfig.criticals && (player.isOnGround() || player.getVelocity().y >= -0.08)) {
                 continue;
             }
-            double dist = eye.method_1022(e.method_73189());
+            double dist = eye.distanceTo(e.getEntityPos());
             if (dist < bestDist) {
                 bestDist = dist;
                 best = e;
@@ -337,24 +390,24 @@ public class HitboxMod implements ClientModInitializer {
         if (best == null) {
             return;
         }
-        client.field_1761.method_2918(player, best);
-        player.method_6104(class_1268.field_5808);
+        client.interactionManager.attackEntity(player, best);
+        player.swingHand(Hand.MAIN_HAND);
     }
 
-    private void handleAutoTotem(class_310 client) {
-        class_746 player = client.field_1724;
-        if (client.field_1761 == null) {
+    private void handleAutoTotem(MinecraftClient client) {
+        ClientPlayerEntity player = client.player;
+        if (client.interactionManager == null) {
             return;
         }
-        if (player.method_6079().method_31574(class_1802.field_8288)) {
+        if (player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) {
             return;
         }
 
-        class_1661 inv = player.method_31548();
+        PlayerInventory inv = player.getInventory();
         int totemSlot = -1;
-        for (int i = 0; i < inv.method_5439(); i++) {
-            class_1799 st = inv.method_5438(i);
-            if (!st.method_7960() && st.method_31574(class_1802.field_8288)) {
+        for (int i = 0; i < inv.size(); i++) {
+            ItemStack st = inv.getStack(i);
+            if (!st.isEmpty() && st.isOf(Items.TOTEM_OF_UNDYING)) {
                 totemSlot = i;
                 break;
             }
@@ -363,10 +416,10 @@ public class HitboxMod implements ClientModInitializer {
             return;
         }
 
-        int syncId = player.field_7498.field_7763;
+        int syncId = player.playerScreenHandler.syncId;
         int slotId = totemSlot < 9 ? totemSlot + 36 : totemSlot;
         try {
-            client.field_1761.method_2906(syncId, slotId, 40, class_1713.field_7791, player);
+            client.interactionManager.clickSlot(syncId, slotId, 40, SlotActionType.SWAP, player);
         } catch (Throwable ignored) {
         }
     }
