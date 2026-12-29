@@ -16,8 +16,8 @@ public class HitboxConfig {
     public static boolean velocity = false;
 
     public static boolean autoSprint = false;
+    public static boolean step = false;
 
-    public static boolean fullbright = false;
     public static boolean playerEsp = false;
 
     public static boolean autoTotem = false;
