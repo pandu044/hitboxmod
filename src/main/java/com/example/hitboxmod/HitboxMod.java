@@ -55,7 +55,10 @@ public class HitboxMod implements ClientModInitializer {
             }
             if (client.player == null) return;
 
-            try { if (HitboxConfig.autoTotem) handleAutoTotem(client); } catch (Exception ignored) {}
+            try {
+                if (HitboxConfig.autoTotem) handleAutoTotem(client);
+            } catch (Exception ignored) {
+            }
 
             try {
                 double reach = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
@@ -63,21 +66,44 @@ public class HitboxMod implements ClientModInitializer {
                 if (inst != null && inst.getBaseValue() != reach) {
                     inst.setBaseValue(reach);
                 }
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
 
-            try { if (HitboxConfig.killAura) handleKillAura(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.autoMace) handleAutoMace(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.spearBoost) handleSpearBoost(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.autoSprint) handleAutoSprint(client); } catch (Exception ignored) {}
-            try { handleFullbright(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.triggerBot) handleTriggerBot(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.autoEat) handleAutoEat(client); } catch (Exception ignored) {}
+            try {
+                if (HitboxConfig.killAura) handleKillAura(client);
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.autoMace) handleAutoMace(client);
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.spearBoost) handleSpearBoost(client);
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.autoSprint) handleAutoSprint(client);
+            } catch (Exception ignored) {
+            }
+            try {
+                handleFullbright(client);
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.triggerBot) handleTriggerBot(client);
+            } catch (Exception ignored) {
+            }
+            try {
+                if (HitboxConfig.autoEat) handleAutoEat(client);
+            } catch (Exception ignored) {
+            }
         });
 
         HudRenderCallback.EVENT.register((context, tickCounter) -> {
             try {
                 if (HitboxConfig.playerEsp) renderPlayerEsp(context);
-            } catch (Exception ignored) {}
+            } catch (Exception ignored) {
+            }
         });
     }
 
@@ -97,7 +123,8 @@ public class HitboxMod implements ClientModInitializer {
                 client.options.getGamma().setValue(savedGamma);
                 savedGamma = -1;
             }
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
     }
 
     private void handleTriggerBot(MinecraftClient client) {
@@ -112,7 +139,8 @@ public class HitboxMod implements ClientModInitializer {
 
         try {
             if (client.player.getAttackCooldownProgress(0.5f) < 0.9f) return;
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
 
         client.interactionManager.attackEntity(client.player, e);
         client.player.swingHand(Hand.MAIN_HAND);
@@ -235,7 +263,8 @@ public class HitboxMod implements ClientModInitializer {
 
         try {
             if (player.getAttackCooldownProgress(0.5f) < 0.9f) return;
-        } catch (Throwable ignored) {}
+        } catch (Throwable ignored) {
+        }
 
         double range = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
         Vec3d eye = player.getEyePos();
@@ -246,6 +275,51 @@ public class HitboxMod implements ClientModInitializer {
         for (Entity e : client.world.getOtherEntities(player, box)) {
             if (!(e instanceof LivingEntity living)) continue;
             if (!living.isAlive()) continue;
+            if (HitboxConfig.killAuraPlayersOnly && !(e instanceof PlayerEntity)) continue;
+            if (e == player) continue;
+
+            if (HitboxConfig.criticals) {
+                if (player.isOnGround() || player.getVelocity().y >= -0.08) continue;
+            }
+
+            double dist = eye.distanceTo(e.getEntityPos());
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = e;
+            }
+        }
+        if (best == null) return;
+
+        client.interactionManager.attackEntity(player, best);
+        player.swingHand(Hand.MAIN_HAND);
+    }
+
+    private void handleAutoTotem(MinecraftClient client) {
+        ClientPlayerEntity player = client.player;
+        if (player == null || client.interactionManager == null) return;
+
+        ItemStack off = player.getOffHandStack();
+        if (off.isOf(Items.TOTEM_OF_UNDYING)) return;
+
+        PlayerInventory inv = player.getInventory();
+        int totemSlot = -1;
+        for (int i = 0; i < inv.size(); i++) {
+            ItemStack st = inv.getStack(i);
+            if (!st.isEmpty() && st.isOf(Items.TOTEM_OF_UNDYING)) {
+                totemSlot = i;
+                break;
+            }
+        }
+        if (totemSlot < 0) return;
+
+        int syncId = player.playerScreenHandler.syncId;
+        int slotId = totemSlot < 9 ? totemSlot + 36 : totemSlot;
+        try {
+            client.interactionManager.clickSlot(syncId, slotId, 40, SlotActionType.SWAP, player);
+        } catch (Throwable ignored) {
+        }
+    }
+}ue;
             if (HitboxConfig.killAuraPlayersOnly && !(e instanceof PlayerEntity)) continue;
             if (e == player) continue;
 
