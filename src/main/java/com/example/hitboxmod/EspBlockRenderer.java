@@ -6,7 +6,6 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -33,19 +32,20 @@ public class EspBlockRenderer {
                 return;
             }
             if (client.player == null || client.world == null) return;
-
             tickCounter++;
             if (tickCounter < SCAN_INTERVAL) return;
             tickCounter = 0;
-
             try {
                 scanBlockEntities(client);
             } catch (Throwable t) {
                 CACHED.clear();
             }
         });
-
-        HudRenderCallback.EVENT.register(EspBlockRenderer::renderHud);
+        HudRenderCallback.EVENT.register((context, tickCounter) -> {
+            try {
+                renderHud(context);
+            } catch (Throwable ignored) {}
+        });
     }
 
     private static void scanBlockEntities(MinecraftClient client) {
@@ -72,13 +72,11 @@ public class EspBlockRenderer {
                     BlockPos pos = entry.getKey();
                     double dist = Math.sqrt(pos.getSquaredDistance(eye));
                     if (dist > range) continue;
-
                     EspEntry esp = classify(entry.getValue(), dist);
                     if (esp != null) CACHED.add(esp);
                 }
             }
         }
-
         CACHED.sort(Comparator.comparingDouble(EspEntry::dist));
     }
 
@@ -101,78 +99,50 @@ public class EspBlockRenderer {
         return null;
     }
 
-    private static void renderHud(DrawContext context, RenderTickCounter tickCounter) {
+    private static void renderHud(DrawContext context) {
         if (!HitboxConfig.espBlock || CACHED.isEmpty()) return;
-
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.currentScreen != null) return;
 
+        int screenW = client.getWindow().getScaledWidth();
+        int screenH = client.getWindow().getScaledHeight();
+        int centerX = screenW / 2;
+        int centerY = screenH / 2;
+
+        Vec3d eye = client.player.getEyePos();
+        float yaw = client.player.getYaw();
+        float pitch = client.player.getPitch();
+        double fov = 70;
         try {
-            int screenW = client.getWindow().getScaledWidth();
-            int screenH = client.getWindow().getScaledHeight();
-            int centerX = screenW / 2;
-            int centerY = screenH / 2;
+            fov = client.options.getFov().getValue();
+        } catch (Throwable ignored) {}
 
-            Vec3d eye = client.player.getEyePos();
-            float yaw = client.player.getYaw();
-            float pitch = client.player.getPitch();
-            double fov = client.options.getFov().getValue();
+        for (EspEntry e : CACHED) {
+            double dx = e.pos.getX() + 0.5 - eye.x;
+            double dy = e.pos.getY() + 0.5 - eye.y;
+            double dz = e.pos.getZ() + 0.5 - eye.z;
 
-            // ===== TRACER ke tengah block =====
-            for (EspEntry e : CACHED) {
-                // pusat block (bukan sudut)
-                Vec3d target = new Vec3d(
-                        e.pos.getX() + 0.5,
-                        e.pos.getY() + 0.5,
-                        e.pos.getZ() + 0.5
-                );
+            double[] screen = worldToScreen(dx, dy, dz, yaw, pitch, fov, screenW, screenH);
+            if (screen == null) continue;
 
-                double dx = target.x - eye.x;
-                double dy = target.y - eye.y;
-                double dz = target.z - eye.z;
+            int sx = (int) Math.round(screen[0]);
+            int sy = (int) Math.round(screen[1]);
+            if (sx < -80 || sy < -80 || sx > screenW + 80 || sy > screenH + 80) continue;
 
-                double[] screen = worldToScreen(dx, dy, dz, yaw, pitch, fov, screenW, screenH);
-                if (screen == null) continue;
+            int col = e.color | 0xFF000000;
+            drawLine(context, centerX, centerY, sx, sy, col);
+            context.fill(sx - 2, sy - 2, sx + 3, sy + 3, col);
+        }
 
-                int sx = (int) Math.round(screen[0]);
-                int sy = (int) Math.round(screen[1]);
-
-                // skip kalau jauh di luar layar
-                if (sx < -80 || sy < -80 || sx > screenW + 80 || sy > screenH + 80) continue;
-
-                int col = e.color | 0xFF000000;
-
-                // garis dari crosshair ke block
-                drawLine(context, centerX, centerY, sx, sy, col);
-
-                // titik di ujung (nempel ke block)
-                context.fill(sx - 2, sy - 2, sx + 3, sy + 3, col);
-
-                // kotak kecil di sekitar titik
-                int s = 4;
-                context.fill(sx - s, sy - s, sx + s, sy - s + 1, col);
-                context.fill(sx - s, sy + s - 1, sx + s, sy + s, col);
-                context.fill(sx - s, sy - s, sx - s + 1, sy + s, col);
-                context.fill(sx + s - 1, sy - s, sx + s, sy + s, col);
-            }
-
-            // ===== LIST KIRI =====
-            int listX = 4;
-            int listY = 36;
-            int maxShow = Math.min(CACHED.size(), 12);
-            int panelH = 14 + maxShow * 11;
-
-            context.fill(listX - 2, listY - 4, listX + 92, listY + panelH, 0xAA000000);
-            context.fill(listX - 2, listY - 4, listX + 92, listY - 3, 0xFF00FF00);
-
-            context.drawText(client.textRenderer, "ESP BLOCK", listX, listY - 2, 0xFF00FF00, true);
-
-            for (int i = 0; i < maxShow; i++) {
-                EspEntry e = CACHED.get(i);
-                String line = e.name + " " + (int) e.dist + "m";
-                context.drawText(client.textRenderer, line, listX, listY + 12 + i * 11, e.color | 0xFF000000, true);
-            }
-        } catch (Throwable ignored) {
+        int listX = 4;
+        int listY = 36;
+        int maxShow = Math.min(CACHED.size(), 12);
+        context.fill(listX - 2, listY - 4, listX + 92, listY + 14 + maxShow * 11, 0xAA000000);
+        context.drawText(client.textRenderer, "ESP BLOCK", listX, listY - 2, 0xFF00FF00, true);
+        for (int i = 0; i < maxShow; i++) {
+            EspEntry e = CACHED.get(i);
+            String line = e.name + " " + (int) e.dist + "m";
+            context.drawText(client.textRenderer, line, listX, listY + 12 + i * 11, e.color | 0xFF000000, true);
         }
     }
 
@@ -182,56 +152,40 @@ public class EspBlockRenderer {
         int sx = x0 < x1 ? 1 : -1;
         int sy = y0 < y1 ? 1 : -1;
         int err = dx - dy;
-
-        int x = x0;
-        int y = y0;
-        int steps = 0;
-
-        while (steps++ < 500) {
+        int x = x0, y = y0, steps = 0;
+        while (steps++ < 800) {
             context.fill(x, y, x + 1, y + 1, color);
             if (x == x1 && y == y1) break;
             int e2 = 2 * err;
-            if (e2 > -dy) {
-                err -= dy;
-                x += sx;
-            }
-            if (e2 < dx) {
-                err += dx;
-                y += sy;
-            }
+            if (e2 > -dy) { err -= dy; x += sx; }
+            if (e2 < dx) { err += dx; y += sy; }
         }
     }
 
     private static double[] worldToScreen(double dx, double dy, double dz,
                                          float yaw, float pitch, double fovDeg,
                                          int screenW, int screenH) {
-        // Rotasi yaw (Minecraft: yaw 0 = +Z)
-        double yawR = Math.toRadians(yaw);
+        double yawR = Math.toRadians(-yaw);
+        double pitchR = Math.toRadians(-pitch);
         double cosY = Math.cos(yawR);
         double sinY = Math.sin(yawR);
-
-        // putar ke ruang kamera
-        double x = dx * cosY + dz * sinY;
-        double z = -dx * sinY + dz * cosY;
-        double y = dy;
-
-        // Rotasi pitch
-        double pitchR = Math.toRadians(pitch);
         double cosP = Math.cos(pitchR);
         double sinP = Math.sin(pitchR);
 
-        double y2 = y * cosP - z * sinP;
-        double z2 = y * sinP + z * cosP;
+        double x1 = dx * cosY + dz * sinY;
+        double z1 = -dx * sinY + dz * cosY;
+        double y1 = dy;
 
-        // di belakang kamera
+        double y2 = y1 * cosP - z1 * sinP;
+        double z2 = y1 * sinP + z1 * cosP;
+        double x2 = x1;
+
         if (z2 <= 0.05) return null;
 
-        double fovRad = Math.toRadians(fovDeg);
+        double fovRad = Math.toRadians(Math.max(30.0, Math.min(fovDeg, 110.0)));
         double scale = (screenH * 0.5) / Math.tan(fovRad * 0.5);
-
-        double screenX = screenW * 0.5 + (x / z2) * scale;
+        double screenX = screenW * 0.5 + (x2 / z2) * scale;
         double screenY = screenH * 0.5 - (y2 / z2) * scale;
-
         return new double[]{screenX, screenY};
     }
 }
