@@ -6,8 +6,6 @@ public class HitboxConfig {
     public static double reach = 6.0;
     public static final double MIN_REACH = 3.0;
     public static final double MAX_REACH = 10.0;
-
-    // Extra hitbox size (expand bounding box)
     public static double extra = 0.0;
     public static final double MAX_EXTRA = 3.0;
 
@@ -15,11 +13,23 @@ public class HitboxConfig {
     public static boolean killAura = false;
     public static boolean killAuraPlayersOnly = true;
 
+    // ===== Combat =====
+    public static boolean triggerBot = false;
+    public static boolean criticals = false;
+
+    // ===== Movement =====
+    public static boolean autoSprint = false;
+
+    // ===== Render =====
+    public static boolean fullbright = false;
+    public static boolean playerEsp = false;
+
     // ===== Player =====
     public static boolean autoTotem = false;
     public static boolean autoMace = false;
     public static double maceDistance = 10.0;
     public static boolean spearBoost = false;
+    public static boolean autoEat = false;
 
     // ===== ESP Block =====
     public static boolean espBlock = false;
