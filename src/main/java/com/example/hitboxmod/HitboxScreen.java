@@ -24,7 +24,6 @@ public class HitboxScreen extends Screen {
     protected void init() {
         modules.clear();
 
-        // ===== COMBAT =====
         modules.add(new ModuleEntry(Tab.COMBAT, "KillAura",
                 () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v,
                 () -> client.setScreen(new KillAuraSettingsScreen(this))));
@@ -40,15 +39,32 @@ public class HitboxScreen extends Screen {
                 () -> HitboxConfig.autoMace, v -> HitboxConfig.autoMace = v,
                 () -> client.setScreen(new MaceSettingsScreen(this))));
         modules.add(new ModuleEntry(Tab.COMBAT, "TriggerBot",
-                () -> HitboxConfig.triggerBot, v -> HitboxConfig.triggerBot = v, null));
+                () -> HitboxConfig.triggerBot, v -> HitboxConfig.triggerBot = v,
+                () -> client.setScreen(new SimpleSettingsScreen(this, "TriggerBot Settings")
+                        .addSlider("Cooldown", 0.5, 1.0,
+                                () -> HitboxConfig.triggerBotCooldown,
+                                v -> HitboxConfig.triggerBotCooldown = v))));
         modules.add(new ModuleEntry(Tab.COMBAT, "Criticals",
                 () -> HitboxConfig.criticals, v -> HitboxConfig.criticals = v, null));
         modules.add(new ModuleEntry(Tab.COMBAT, "Velocity",
-                () -> HitboxConfig.velocity, v -> HitboxConfig.velocity = v, null));
+                () -> HitboxConfig.velocity, v -> HitboxConfig.velocity = v,
+                () -> client.setScreen(new SimpleSettingsScreen(this, "Velocity Settings")
+                        .addSlider("Factor", 0.0, 1.0,
+                                () -> HitboxConfig.velocityFactor,
+                                v -> HitboxConfig.velocityFactor = v))));
         modules.add(new ModuleEntry(Tab.COMBAT, "AimAssist",
-                () -> HitboxConfig.aimAssist, v -> HitboxConfig.aimAssist = v, null));
+                () -> HitboxConfig.aimAssist, v -> HitboxConfig.aimAssist = v,
+                () -> client.setScreen(new SimpleSettingsScreen(this, "AimAssist Settings")
+                        .addSlider("FOV", 5.0, 60.0,
+                                () -> HitboxConfig.aimFov, v -> HitboxConfig.aimFov = v)
+                        .addSlider("Strength", 0.05, 1.0,
+                                () -> HitboxConfig.aimStrength, v -> HitboxConfig.aimStrength = v))));
         modules.add(new ModuleEntry(Tab.COMBAT, "AutoWTap",
-                () -> HitboxConfig.autoWTap, v -> HitboxConfig.autoWTap = v, null));
+                () -> HitboxConfig.autoWTap, v -> HitboxConfig.autoWTap = v,
+                () -> client.setScreen(new SimpleSettingsScreen(this, "AutoWTap Settings")
+                        .addSlider("Ticks", 1.0, 6.0,
+                                () -> (double) HitboxConfig.wtapTicksSetting,
+                                v -> HitboxConfig.wtapTicksSetting = (int) v))));
         modules.add(new ModuleEntry(Tab.COMBAT, "AutoShield",
                 () -> HitboxConfig.autoShield, v -> HitboxConfig.autoShield = v, null));
         modules.add(new ModuleEntry(Tab.COMBAT, "ShieldBreak",
@@ -56,7 +72,6 @@ public class HitboxScreen extends Screen {
         modules.add(new ModuleEntry(Tab.COMBAT, "ReachHUD",
                 () -> HitboxConfig.reachHud, v -> HitboxConfig.reachHud = v, null));
 
-        // ===== RENDER =====
         modules.add(new ModuleEntry(Tab.RENDER, "ESP Block",
                 () -> HitboxConfig.espBlock, v -> HitboxConfig.espBlock = v,
                 () -> client.setScreen(new EspBlockSettingsScreen(this))));
@@ -69,25 +84,41 @@ public class HitboxScreen extends Screen {
         modules.add(new ModuleEntry(Tab.RENDER, "Nametag",
                 () -> HitboxConfig.nametag, v -> HitboxConfig.nametag = v, null));
 
-        // ===== MOVEMENT =====
         modules.add(new ModuleEntry(Tab.MOVEMENT, "AutoSprint",
                 () -> HitboxConfig.autoSprint, v -> HitboxConfig.autoSprint = v, null));
         modules.add(new ModuleEntry(Tab.MOVEMENT, "Step",
-                () -> HitboxConfig.step, v -> HitboxConfig.step = v, null));
+                () -> HitboxConfig.step, v -> HitboxConfig.step = v,
+                () -> client.setScreen(new SimpleSettingsScreen(this, "Step Settings")
+                        .addSlider("Height", 0.6, 2.5,
+                                () -> HitboxConfig.stepHeight, v -> HitboxConfig.stepHeight = v))));
         modules.add(new ModuleEntry(Tab.MOVEMENT, "Speed",
-                () -> HitboxConfig.speed, v -> HitboxConfig.speed = v, null));
+                () -> HitboxConfig.speed, v -> HitboxConfig.speed = v,
+                () -> client.setScreen(new SimpleSettingsScreen(this, "Speed Settings")
+                        .addSlider("Multiplier", 1.0, 2.5,
+                                () -> HitboxConfig.speedMultiplier,
+                                v -> HitboxConfig.speedMultiplier = v))));
         modules.add(new ModuleEntry(Tab.MOVEMENT, "NoFall",
-                () -> HitboxConfig.noFall, v -> HitboxConfig.noFall = v, null));
+                () -> HitboxConfig.noFall, v -> HitboxConfig.noFall = v,
+                () -> client.setScreen(new SimpleSettingsScreen(this, "NoFall Settings")
+                        .addSlider("Threshold", 1.0, 6.0,
+                                () -> HitboxConfig.noFallThreshold,
+                                v -> HitboxConfig.noFallThreshold = v))));
         modules.add(new ModuleEntry(Tab.MOVEMENT, "Jesus",
-                () -> HitboxConfig.jesus, v -> HitboxConfig.jesus = v, null));
+                () -> HitboxConfig.jesus, v -> HitboxConfig.jesus = v,
+                () -> client.setScreen(new SimpleSettingsScreen(this, "Jesus Settings")
+                        .addSlider("Boost", 0.01, 0.2,
+                                () -> HitboxConfig.jesusBoost, v -> HitboxConfig.jesusBoost = v))));
         modules.add(new ModuleEntry(Tab.MOVEMENT, "SafeWalk",
                 () -> HitboxConfig.safeWalk, v -> HitboxConfig.safeWalk = v, null));
         modules.add(new ModuleEntry(Tab.MOVEMENT, "BunnyHop",
                 () -> HitboxConfig.bunnyHop, v -> HitboxConfig.bunnyHop = v, null));
         modules.add(new ModuleEntry(Tab.MOVEMENT, "SprintReset",
-                () -> HitboxConfig.sprintReset, v -> HitboxConfig.sprintReset = v, null));
+                () -> HitboxConfig.sprintReset, v -> HitboxConfig.sprintReset = v,
+                () -> client.setScreen(new SimpleSettingsScreen(this, "SprintReset Settings")
+                        .addSlider("Ticks", 1.0, 6.0,
+                                () -> (double) HitboxConfig.sprintResetTicksSetting,
+                                v -> HitboxConfig.sprintResetTicksSetting = (int) v))));
 
-        // ===== PLAYER / UTILITY =====
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoTotem",
                 () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null));
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoEat",
@@ -99,7 +130,10 @@ public class HitboxScreen extends Screen {
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoTool",
                 () -> HitboxConfig.autoTool, v -> HitboxConfig.autoTool = v, null));
         modules.add(new ModuleEntry(Tab.PLAYER, "AutoPotion",
-                () -> HitboxConfig.autoPotion, v -> HitboxConfig.autoPotion = v, null));
+                () -> HitboxConfig.autoPotion, v -> HitboxConfig.autoPotion = v,
+                () -> client.setScreen(new SimpleSettingsScreen(this, "AutoPotion Settings")
+                        .addSlider("HP", 2.0, 18.0,
+                                () -> HitboxConfig.autoPotionHp, v -> HitboxConfig.autoPotionHp = v))));
         modules.add(new ModuleEntry(Tab.PLAYER, "InvClean",
                 () -> HitboxConfig.invCleaner, v -> HitboxConfig.invCleaner = v, null));
     }
