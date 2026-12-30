@@ -20,8 +20,6 @@ public class HitboxScreen extends Screen {
 
     private final List<ModuleEntry> modules = new ArrayList<>();
     private final Map<String, Float> toggleAnim = new HashMap<>();
-
-    /** 0 = di bawah, 1 = posisi akhir */
     private float openProgress = 0f;
 
     public HitboxScreen() {
@@ -34,7 +32,6 @@ public class HitboxScreen extends Screen {
         modules.clear();
         toggleAnim.clear();
 
-        // COMBAT
         add(Tab.COMBAT, "KillAura", () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v,
                 () -> client.setScreen(new KillAuraSettingsScreen(this)));
         add(Tab.COMBAT, "Hitbox", () -> HitboxConfig.enabled, v -> HitboxConfig.enabled = v,
@@ -68,7 +65,6 @@ public class HitboxScreen extends Screen {
         add(Tab.COMBAT, "ShieldBreak", () -> HitboxConfig.shieldBreaker, v -> HitboxConfig.shieldBreaker = v, null);
         add(Tab.COMBAT, "ReachHUD", () -> HitboxConfig.reachHud, v -> HitboxConfig.reachHud = v, null);
 
-        // RENDER
         add(Tab.RENDER, "ESP Block", () -> HitboxConfig.espBlock, v -> HitboxConfig.espBlock = v,
                 () -> client.setScreen(new EspBlockSettingsScreen(this)));
         add(Tab.RENDER, "Player ESP", () -> HitboxConfig.playerEsp, v -> HitboxConfig.playerEsp = v, null);
@@ -76,7 +72,6 @@ public class HitboxScreen extends Screen {
         add(Tab.RENDER, "Tracer", () -> HitboxConfig.tracer, v -> HitboxConfig.tracer = v, null);
         add(Tab.RENDER, "Nametag", () -> HitboxConfig.nametag, v -> HitboxConfig.nametag = v, null);
 
-        // MOVEMENT
         add(Tab.MOVEMENT, "AutoSprint", () -> HitboxConfig.autoSprint, v -> HitboxConfig.autoSprint = v, null);
         add(Tab.MOVEMENT, "Step", () -> HitboxConfig.step, v -> HitboxConfig.step = v,
                 () -> client.setScreen(new SimpleSettingsScreen(this, "Step Settings")
@@ -100,7 +95,6 @@ public class HitboxScreen extends Screen {
                                 () -> (double) HitboxConfig.sprintResetTicksSetting,
                                 v -> HitboxConfig.sprintResetTicksSetting = (int) v)));
 
-        // PLAYER
         add(Tab.PLAYER, "AutoTotem", () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null);
         add(Tab.PLAYER, "AutoEat", () -> HitboxConfig.autoEat, v -> HitboxConfig.autoEat = v, null);
         add(Tab.PLAYER, "AutoArmor", () -> HitboxConfig.autoArmor, v -> HitboxConfig.autoArmor = v, null);
@@ -121,13 +115,22 @@ public class HitboxScreen extends Screen {
     }
 
     private void playClick() {
-        if (client != null) {
+        if (client == null) {
+            return;
+        }
+        try {
             client.getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 1.0f));
+        } catch (Throwable t) {
+            try {
+                if (client.player != null) {
+                    client.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 1.0f);
+                }
+            } catch (Throwable ignored) {
+            }
         }
     }
 
-    /** ease out cubic */
     private static float easeOut(float t) {
         float u = 1f - t;
         return 1f - u * u * u;
@@ -135,12 +138,10 @@ public class HitboxScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        // animasi buka dari bawah
         openProgress = Math.min(1f, openProgress + delta * 0.12f);
         float e = easeOut(openProgress);
         int slide = (int) ((1f - e) * 120);
 
-        // update animasi toggle
         for (ModuleEntry m : modules) {
             float target = m.getter.getAsBoolean() ? 1f : 0f;
             float cur = toggleAnim.getOrDefault(m.name, target);
@@ -157,8 +158,7 @@ public class HitboxScreen extends Screen {
         int startX = this.width / 2 - totalW / 2;
         int startY = this.height / 2 - 140 + slide;
 
-        // judul fade-in
-        int titleAlpha = (int) (e * 255) << 24 | 0xFFFFFF;
+        int titleAlpha = ((int) (e * 255) << 24) | 0xFFFFFF;
         String title = "Modules";
         int titleW = this.textRenderer.getWidth(title);
         context.drawText(this.textRenderer, title, this.width / 2 - titleW / 2, startY - 16, titleAlpha, true);
@@ -175,7 +175,6 @@ public class HitboxScreen extends Screen {
 
     private void drawCategory(DrawContext context, int mouseX, int mouseY,
                               int x, int y, int w, int h, Tab tab, String title) {
-        // panel
         context.fill(x, y, x + w, y + 18, 0xFF3D3D4A);
         context.fill(x, y + 18, x + w, y + h, 0xE014141C);
         context.fill(x, y, x + w, y + 1, 0xFF6A6A7A);
@@ -198,13 +197,12 @@ public class HitboxScreen extends Screen {
             }
 
             float anim = toggleAnim.getOrDefault(m.name, m.getter.getAsBoolean() ? 1f : 0f);
-            // indicator: scale + warna lerp
             int size = 4 + (int) (anim * 2);
             int cx = x + 9;
             int cy = ry + 7;
             int r = (int) (0xFF + (0x00 - 0xFF) * anim);
             int g = (int) (0x33 + (0xFF - 0x33) * anim);
-            int b = (int) (0x55 + (0x55 - 0x55) * anim);
+            int b = 0x55;
             int col = 0xFF000000 | (r << 16) | (g << 8) | b;
             context.fill(cx - size / 2, cy - size / 2, cx + size / 2 + 1, cy + size / 2 + 1, col);
 
