@@ -21,6 +21,7 @@ public class HitboxScreen extends Screen {
     private final List<ModuleEntry> modules = new ArrayList<>();
     private final Map<String, Float> toggleAnim = new HashMap<>();
     private float openProgress = 0f;
+    private boolean closing = false;
 
     public HitboxScreen() {
         super(Text.literal("Modules"));
@@ -29,6 +30,7 @@ public class HitboxScreen extends Screen {
     @Override
     protected void init() {
         openProgress = 0f;
+        closing = false;
         modules.clear();
         toggleAnim.clear();
 
@@ -137,8 +139,36 @@ public class HitboxScreen extends Screen {
     }
 
     @Override
+    public void close() {
+        if (!closing) {
+            closing = true;
+            playClick();
+        }
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 256) {
+            close();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        openProgress = Math.min(1f, openProgress + delta * 0.12f);
+        if (closing) {
+            openProgress = Math.max(0f, openProgress - delta * 0.14f);
+            if (openProgress <= 0.01f) {
+                if (client != null) {
+                    client.setScreen(null);
+                }
+                return;
+            }
+        } else {
+            openProgress = Math.min(1f, openProgress + delta * 0.12f);
+        }
+
         float e = easeOut(openProgress);
         int slide = (int) ((1f - e) * 120);
 
@@ -214,6 +244,10 @@ public class HitboxScreen extends Screen {
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
+        if (closing) {
+            return true;
+        }
+
         double mouseX = click.x();
         double mouseY = click.y();
         int button = click.button();
