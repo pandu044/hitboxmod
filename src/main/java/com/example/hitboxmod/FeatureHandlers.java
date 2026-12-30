@@ -45,7 +45,7 @@ public final class FeatureHandlers {
     public static void step(MinecraftClient client) {
         try {
             var inst = client.player.getAttributeInstance(EntityAttributes.STEP_HEIGHT);
-            if (inst != null) inst.setBaseValue(1.25);
+            if (inst != null) inst.setBaseValue(HitboxConfig.stepHeight);
         } catch (Throwable ignored) {}
     }
 
@@ -55,7 +55,7 @@ public final class FeatureHandlers {
         Entity e = ((EntityHitResult) client.crosshairTarget).getEntity();
         if (!(e instanceof LivingEntity) || e == client.player) return;
         try {
-            if (client.player.getAttackCooldownProgress(0.5f) < 0.9f) return;
+            if (client.player.getAttackCooldownProgress(0.5f) < HitboxConfig.triggerBotCooldown) return;
         } catch (Throwable ignored) {}
         client.interactionManager.attackEntity(client.player, e);
         client.player.swingHand(Hand.MAIN_HAND);
@@ -92,7 +92,8 @@ public final class FeatureHandlers {
     public static void velocity(MinecraftClient client) {
         Vec3d v = client.player.getVelocity();
         if (Math.abs(v.x) < 0.01 && Math.abs(v.z) < 0.01) return;
-        client.player.setVelocity(v.x * 0.25, v.y, v.z * 0.25);
+        double f = HitboxConfig.velocityFactor;
+        client.player.setVelocity(v.x * f, v.y, v.z * f);
     }
 
     public static void middlePearl(MinecraftClient client) {
@@ -203,7 +204,7 @@ public final class FeatureHandlers {
         ClientPlayerEntity p = client.player;
         if (p == null || client.world == null) return;
         Entity best = null;
-        double bestAng = 25.0;
+        double bestAng = HitboxConfig.aimFov;
         Vec3d eye = p.getEyePos();
         float yaw = p.getYaw();
         float pitch = p.getPitch();
@@ -226,8 +227,9 @@ public final class FeatureHandlers {
         Vec3d d = t.subtract(eye).normalize();
         float ty = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
         float tp = (float) Math.toDegrees(-Math.asin(Math.max(-1, Math.min(1, d.y))));
-        p.setYaw(yaw + wrap(ty - yaw) * 0.35f);
-        p.setPitch(pitch + (tp - pitch) * 0.35f);
+        float s = (float) HitboxConfig.aimStrength;
+        p.setYaw(yaw + wrap(ty - yaw) * s);
+        p.setPitch(pitch + (tp - pitch) * s);
     }
 
     private static float wrap(float a) {
@@ -242,7 +244,9 @@ public final class FeatureHandlers {
             wtapTicks--;
             return;
         }
-        if (client.player.handSwingTicks == 1) wtapTicks = 2;
+        if (client.player.handSwingTicks == 1) {
+            wtapTicks = HitboxConfig.wtapTicksSetting;
+        }
     }
 
     public static void autoShield(MinecraftClient client) {
@@ -279,12 +283,13 @@ public final class FeatureHandlers {
         if (!p.isOnGround() || p.isTouchingWater()) return;
         if (p.forwardSpeed == 0 && p.sidewaysSpeed == 0) return;
         Vec3d v = p.getVelocity();
-        p.setVelocity(v.x * 1.35, v.y, v.z * 1.35);
+        double m = HitboxConfig.speedMultiplier;
+        p.setVelocity(v.x * m, v.y, v.z * m);
     }
 
     public static void noFall(MinecraftClient client) {
         ClientPlayerEntity p = client.player;
-        if (p.fallDistance > 2.5f) {
+        if (p.fallDistance > HitboxConfig.noFallThreshold) {
             p.fallDistance = 0;
             Vec3d v = p.getVelocity();
             if (v.y < -0.5) p.setVelocity(v.x, -0.2, v.z);
@@ -295,7 +300,7 @@ public final class FeatureHandlers {
         ClientPlayerEntity p = client.player;
         if (!p.isTouchingWater() && !p.isInLava()) return;
         Vec3d v = p.getVelocity();
-        p.setVelocity(v.x * 1.05, 0.05, v.z * 1.05);
+        p.setVelocity(v.x * 1.05, HitboxConfig.jesusBoost, v.z * 1.05);
     }
 
     public static void bunnyHop(MinecraftClient client) {
@@ -309,7 +314,9 @@ public final class FeatureHandlers {
             sprintResetTicks--;
             return;
         }
-        if (client.player.handSwingTicks == 1) sprintResetTicks = 2;
+        if (client.player.handSwingTicks == 1) {
+            sprintResetTicks = HitboxConfig.sprintResetTicksSetting;
+        }
     }
 
     public static void safeWalk(MinecraftClient client) {
@@ -361,7 +368,7 @@ public final class FeatureHandlers {
 
     public static void autoPotion(MinecraftClient client) {
         ClientPlayerEntity p = client.player;
-        if (p.getHealth() > 10 || p.isUsingItem()) return;
+        if (p.getHealth() > HitboxConfig.autoPotionHp || p.isUsingItem()) return;
         for (int i = 0; i < 9; i++) {
             ItemStack st = p.getInventory().getStack(i);
             if (st.isEmpty()) continue;
