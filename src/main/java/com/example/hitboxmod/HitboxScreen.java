@@ -34,6 +34,7 @@ public class HitboxScreen extends Screen {
         modules.clear();
         toggleAnim.clear();
 
+        // COMBAT
         add(Tab.COMBAT, "KillAura", () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v,
                 () -> client.setScreen(new KillAuraSettingsScreen(this)));
         add(Tab.COMBAT, "Hitbox", () -> HitboxConfig.enabled, v -> HitboxConfig.enabled = v,
@@ -49,6 +50,7 @@ public class HitboxScreen extends Screen {
                                 () -> HitboxConfig.triggerBotCooldown,
                                 v -> HitboxConfig.triggerBotCooldown = v)));
         add(Tab.COMBAT, "Criticals", () -> HitboxConfig.criticals, v -> HitboxConfig.criticals = v, null);
+        add(Tab.COMBAT, "Criticals2", () -> HitboxConfig.criticals2, v -> HitboxConfig.criticals2 = v, null);
         add(Tab.COMBAT, "Velocity", () -> HitboxConfig.velocity, v -> HitboxConfig.velocity = v,
                 () -> client.setScreen(new SimpleSettingsScreen(this, "Velocity Settings")
                         .addSlider("Factor", 0.0, 1.0,
@@ -58,22 +60,26 @@ public class HitboxScreen extends Screen {
                 () -> client.setScreen(new SimpleSettingsScreen(this, "AimAssist Settings")
                         .addSlider("FOV", 5.0, 60.0, () -> HitboxConfig.aimFov, v -> HitboxConfig.aimFov = v)
                         .addSlider("Strength", 0.05, 1.0, () -> HitboxConfig.aimStrength, v -> HitboxConfig.aimStrength = v)));
-        add(Tab.COMBAT, "AutoWTap", () -> HitboxConfig.autoWTap, v -> HitboxConfig.autoWTap = v,
-                () -> client.setScreen(new SimpleSettingsScreen(this, "AutoWTap Settings")
-                        .addSlider("Ticks", 1.0, 6.0,
-                                () -> (double) HitboxConfig.wtapTicksSetting,
-                                v -> HitboxConfig.wtapTicksSetting = (int) v)));
+        add(Tab.COMBAT, "AutoWTap", () -> HitboxConfig.autoWTap, v -> HitboxConfig.autoWTap = v, null);
         add(Tab.COMBAT, "AutoShield", () -> HitboxConfig.autoShield, v -> HitboxConfig.autoShield = v, null);
         add(Tab.COMBAT, "ShieldBreak", () -> HitboxConfig.shieldBreaker, v -> HitboxConfig.shieldBreaker = v, null);
+        add(Tab.COMBAT, "AutoWeb", () -> HitboxConfig.autoWeb, v -> HitboxConfig.autoWeb = v, null);
+        add(Tab.COMBAT, "AutoCrystal", () -> HitboxConfig.autoCrystal, v -> HitboxConfig.autoCrystal = v, null);
+        add(Tab.COMBAT, "AnchorAssist", () -> HitboxConfig.anchorAssist, v -> HitboxConfig.anchorAssist = v, null);
+        add(Tab.COMBAT, "ReachCircle", () -> HitboxConfig.reachCircle, v -> HitboxConfig.reachCircle = v, null);
         add(Tab.COMBAT, "ReachHUD", () -> HitboxConfig.reachHud, v -> HitboxConfig.reachHud = v, null);
 
+        // RENDER
         add(Tab.RENDER, "ESP Block", () -> HitboxConfig.espBlock, v -> HitboxConfig.espBlock = v,
                 () -> client.setScreen(new EspBlockSettingsScreen(this)));
         add(Tab.RENDER, "Player ESP", () -> HitboxConfig.playerEsp, v -> HitboxConfig.playerEsp = v, null);
         add(Tab.RENDER, "Mob ESP", () -> HitboxConfig.mobEsp, v -> HitboxConfig.mobEsp = v, null);
         add(Tab.RENDER, "Tracer", () -> HitboxConfig.tracer, v -> HitboxConfig.tracer = v, null);
         add(Tab.RENDER, "Nametag", () -> HitboxConfig.nametag, v -> HitboxConfig.nametag = v, null);
+        add(Tab.RENDER, "NoRender", () -> HitboxConfig.noRender, v -> HitboxConfig.noRender = v, null);
+        add(Tab.RENDER, "FakePlayer", () -> HitboxConfig.fakePlayer, v -> HitboxConfig.fakePlayer = v, null);
 
+        // MOVEMENT
         add(Tab.MOVEMENT, "AutoSprint", () -> HitboxConfig.autoSprint, v -> HitboxConfig.autoSprint = v, null);
         add(Tab.MOVEMENT, "Step", () -> HitboxConfig.step, v -> HitboxConfig.step = v,
                 () -> client.setScreen(new SimpleSettingsScreen(this, "Step Settings")
@@ -82,29 +88,25 @@ public class HitboxScreen extends Screen {
                 () -> client.setScreen(new SimpleSettingsScreen(this, "Speed Settings")
                         .addSlider("Multiplier", 1.0, 2.5,
                                 () -> HitboxConfig.speedMultiplier, v -> HitboxConfig.speedMultiplier = v)));
-        add(Tab.MOVEMENT, "NoFall", () -> HitboxConfig.noFall, v -> HitboxConfig.noFall = v,
-                () -> client.setScreen(new SimpleSettingsScreen(this, "NoFall Settings")
-                        .addSlider("Threshold", 1.0, 6.0,
-                                () -> HitboxConfig.noFallThreshold, v -> HitboxConfig.noFallThreshold = v)));
-        add(Tab.MOVEMENT, "Jesus", () -> HitboxConfig.jesus, v -> HitboxConfig.jesus = v,
-                () -> client.setScreen(new SimpleSettingsScreen(this, "Jesus Settings")
-                        .addSlider("Boost", 0.01, 0.2, () -> HitboxConfig.jesusBoost, v -> HitboxConfig.jesusBoost = v)));
+        add(Tab.MOVEMENT, "NoFall", () -> HitboxConfig.noFall, v -> HitboxConfig.noFall = v, null);
+        add(Tab.MOVEMENT, "Jesus", () -> HitboxConfig.jesus, v -> HitboxConfig.jesus = v, null);
         add(Tab.MOVEMENT, "SafeWalk", () -> HitboxConfig.safeWalk, v -> HitboxConfig.safeWalk = v, null);
         add(Tab.MOVEMENT, "BunnyHop", () -> HitboxConfig.bunnyHop, v -> HitboxConfig.bunnyHop = v, null);
-        add(Tab.MOVEMENT, "SprintReset", () -> HitboxConfig.sprintReset, v -> HitboxConfig.sprintReset = v,
-                () -> client.setScreen(new SimpleSettingsScreen(this, "SprintReset Settings")
-                        .addSlider("Ticks", 1.0, 6.0,
-                                () -> (double) HitboxConfig.sprintResetTicksSetting,
-                                v -> HitboxConfig.sprintResetTicksSetting = (int) v)));
+        add(Tab.MOVEMENT, "SprintReset", () -> HitboxConfig.sprintReset, v -> HitboxConfig.sprintReset = v, null);
+        add(Tab.MOVEMENT, "Flight", () -> HitboxConfig.flight, v -> HitboxConfig.flight = v,
+                () -> client.setScreen(new SimpleSettingsScreen(this, "Flight Settings")
+                        .addSlider("Speed", 0.5, 3.0,
+                                () -> HitboxConfig.flightSpeed, v -> HitboxConfig.flightSpeed = v)));
+        add(Tab.MOVEMENT, "BoatFly", () -> HitboxConfig.boatFly, v -> HitboxConfig.boatFly = v, null);
+        add(Tab.MOVEMENT, "Scaffold", () -> HitboxConfig.scaffold, v -> HitboxConfig.scaffold = v, null);
 
+        // PLAYER
         add(Tab.PLAYER, "AutoTotem", () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null);
         add(Tab.PLAYER, "AutoEat", () -> HitboxConfig.autoEat, v -> HitboxConfig.autoEat = v, null);
         add(Tab.PLAYER, "AutoArmor", () -> HitboxConfig.autoArmor, v -> HitboxConfig.autoArmor = v, null);
         add(Tab.PLAYER, "MidPearl", () -> HitboxConfig.middlePearl, v -> HitboxConfig.middlePearl = v, null);
         add(Tab.PLAYER, "AutoTool", () -> HitboxConfig.autoTool, v -> HitboxConfig.autoTool = v, null);
-        add(Tab.PLAYER, "AutoPotion", () -> HitboxConfig.autoPotion, v -> HitboxConfig.autoPotion = v,
-                () -> client.setScreen(new SimpleSettingsScreen(this, "AutoPotion Settings")
-                        .addSlider("HP", 2.0, 18.0, () -> HitboxConfig.autoPotionHp, v -> HitboxConfig.autoPotionHp = v)));
+        add(Tab.PLAYER, "AutoPotion", () -> HitboxConfig.autoPotion, v -> HitboxConfig.autoPotion = v, null);
         add(Tab.PLAYER, "InvClean", () -> HitboxConfig.invCleaner, v -> HitboxConfig.invCleaner = v, null);
 
         for (ModuleEntry m : modules) {
@@ -117,13 +119,10 @@ public class HitboxScreen extends Screen {
     }
 
     private void playClick() {
-        if (client == null || client.player == null) {
-            return;
-        }
+        if (client == null || client.player == null) return;
         try {
             client.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 1.0f);
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) {}
     }
 
     private static float easeOut(float t) {
@@ -153,9 +152,7 @@ public class HitboxScreen extends Screen {
         if (closing) {
             openProgress = Math.max(0f, openProgress - delta * 0.14f);
             if (openProgress <= 0.01f) {
-                if (client != null) {
-                    client.setScreen(null);
-                }
+                if (client != null) client.setScreen(null);
                 return;
             }
         } else {
@@ -175,11 +172,11 @@ public class HitboxScreen extends Screen {
         context.fill(0, 0, this.width, this.height, 0x66000000);
 
         int panelW = 100;
-        int panelH = 260;
+        int panelH = 280;
         int gap = 6;
         int totalW = panelW * 4 + gap * 3;
         int startX = this.width / 2 - totalW / 2;
-        int startY = this.height / 2 - 140 + slide;
+        int startY = this.height / 2 - 150 + slide;
 
         int titleAlpha = ((int) (e * 255) << 24) | 0xFFFFFF;
         String title = "Modules";
@@ -215,9 +212,7 @@ public class HitboxScreen extends Screen {
             if (ry + 14 > y + h - 4) break;
 
             boolean hovered = mouseX >= x + 3 && mouseX <= x + w - 3 && mouseY >= ry && mouseY <= ry + 14;
-            if (hovered) {
-                context.fill(x + 2, ry - 1, x + w - 2, ry + 14, 0x33FFFFFF);
-            }
+            if (hovered) context.fill(x + 2, ry - 1, x + w - 2, ry + 14, 0x33FFFFFF);
 
             float anim = toggleAnim.getOrDefault(m.name, m.getter.getAsBoolean() ? 1f : 0f);
             int size = 4 + (int) (anim * 2);
@@ -225,21 +220,17 @@ public class HitboxScreen extends Screen {
             int cy = ry + 7;
             int r = (int) (0xFF + (0x00 - 0xFF) * anim);
             int g = (int) (0x33 + (0xFF - 0x33) * anim);
-            int b = 0x55;
-            int col = 0xFF000000 | (r << 16) | (g << 8) | b;
+            int col = 0xFF000000 | (r << 16) | (g << 8) | 0x55;
             context.fill(cx - size / 2, cy - size / 2, cx + size / 2 + 1, cy + size / 2 + 1, col);
 
-            int textCol = anim > 0.5f ? 0xFF66FF88 : 0xFFB0B0B8;
-            context.drawText(this.textRenderer, m.name, x + 16, ry + 3, textCol, true);
+            context.drawText(this.textRenderer, m.name, x + 16, ry + 3, anim > 0.5f ? 0xFF66FF88 : 0xFFB0B0B8, true);
             row++;
         }
     }
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
-        if (closing) {
-            return true;
-        }
+        if (closing) return true;
 
         double mouseX = click.x();
         double mouseY = click.y();
@@ -249,11 +240,11 @@ public class HitboxScreen extends Screen {
         int slide = (int) ((1f - e) * 120);
 
         int panelW = 100;
-        int panelH = 260;
+        int panelH = 280;
         int gap = 6;
         int totalW = panelW * 4 + gap * 3;
         int startX = this.width / 2 - totalW / 2;
-        int startY = this.height / 2 - 140 + slide;
+        int startY = this.height / 2 - 150 + slide;
 
         Tab[] tabs = { Tab.COMBAT, Tab.RENDER, Tab.MOVEMENT, Tab.PLAYER };
         for (int t = 0; t < 4; t++) {
