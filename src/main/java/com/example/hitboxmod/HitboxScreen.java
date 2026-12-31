@@ -122,11 +122,7 @@ public class HitboxScreen extends Screen {
         }
         try {
             client.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 1.0f);
-        } catch (Throwable t) {
-            try {
-                client.player.playSound(SoundEvents.UI_BUTTON_CLICK, 1.0f, 1.0f);
-            } catch (Throwable ignored) {
-            }
+        } catch (Throwable ignored) {
         }
     }
 
