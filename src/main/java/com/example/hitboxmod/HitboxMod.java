@@ -59,12 +59,24 @@ public class HitboxMod implements ClientModInitializer {
             try { if (HitboxConfig.criticals2) FeatureHandlers.criticals2(client); } catch (Exception ignored) {}
             try { if (HitboxConfig.noRender) FeatureHandlers.noRender(client); } catch (Exception ignored) {}
             try { if (HitboxConfig.fakePlayer) FeatureHandlers.fakePlayer(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.autoWTap) FeatureHandlers.autoWTap(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.autoShield) FeatureHandlers.autoShield(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.shieldBreaker) FeatureHandlers.shieldBreaker(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.safeWalk) FeatureHandlers.safeWalk(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.sprintReset) FeatureHandlers.sprintReset(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.autoArmor) FeatureHandlers.autoArmor(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.autoTool) FeatureHandlers.autoTool(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.autoPotion) FeatureHandlers.autoPotion(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.invCleaner) FeatureHandlers.invCleaner(client); } catch (Exception ignored) {}
         });
 
         HudRenderCallback.EVENT.register((context, tick) -> {
             try { if (HitboxConfig.playerEsp) FeatureHandlers.renderPlayerEsp(context); } catch (Exception ignored) {}
             try { if (HitboxConfig.reachCircle) FeatureHandlers.renderReachCircle(context); } catch (Exception ignored) {}
             try { if (HitboxConfig.reachHud) FeatureHandlers.renderReachHud(context); } catch (Exception ignored) {}
+            try { if (HitboxConfig.mobEsp) FeatureHandlers.renderMobEsp(context); } catch (Exception ignored) {}
+            try { if (HitboxConfig.tracer) FeatureHandlers.renderTracer(context); } catch (Exception ignored) {}
+            try { if (HitboxConfig.nametag) FeatureHandlers.renderNametag(context); } catch (Exception ignored) {}
         });
     }
 }
