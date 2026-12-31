@@ -10,7 +10,6 @@ public class HitboxConfig {
 
     public static boolean killAura = false;
     public static boolean killAuraPlayersOnly = true;
-
     public static boolean triggerBot = false;
     public static boolean criticals = false;
     public static boolean velocity = false;
@@ -54,7 +53,6 @@ public class HitboxConfig {
     public static boolean espHopper = false;
     public static boolean espFurnace = false;
 
-    // numeric settings
     public static double aimFov = 25.0;
     public static double aimStrength = 0.35;
     public static double speedMultiplier = 1.35;
@@ -66,4 +64,17 @@ public class HitboxConfig {
     public static double jesusBoost = 0.05;
     public static double stepHeight = 1.25;
     public static double triggerBotCooldown = 0.9;
+
+    // fitur baru
+    public static boolean boatFly = false;
+    public static boolean autoWeb = false;
+    public static boolean reachCircle = false;
+    public static boolean fakePlayer = false;
+    public static boolean noRender = false;
+    public static boolean criticals2 = false;
+    public static boolean scaffold = false;
+    public static boolean flight = false;
+    public static double flightSpeed = 1.2;
+    public static boolean autoCrystal = false;
+    public static boolean anchorAssist = false;
 }
