@@ -33,6 +33,11 @@ public class FeatureHandlers {
     private static int webTick = 0;
     private static int anchorTick = 0;
     private static boolean fakeSpawned = false;
+    private static int wtapTicks = 0;
+    private static int sprintResetTicks = 0;
+    private static int armorTick = 0;
+    private static int potionTick = 0;
+    private static int cleanTick = 0;
 
     public static void applyReach(MinecraftClient client) {
         if (client.player == null) return;
@@ -84,9 +89,7 @@ public class FeatureHandlers {
     public static void bunnyHop(MinecraftClient client) {
         ClientPlayerEntity p = client.player;
         if (p == null) return;
-        if (p.isOnGround() && p.forwardSpeed > 0.01f) {
-            p.jump();
-        }
+        if (p.isOnGround() && p.forwardSpeed > 0.01f) p.jump();
     }
 
     public static void triggerBot(MinecraftClient client) {
@@ -107,13 +110,11 @@ public class FeatureHandlers {
         try {
             if (player.getAttackCooldownProgress(0.5f) < 0.9f) return;
         } catch (Throwable ignored) {}
-
         double range = HitboxConfig.enabled ? HitboxConfig.reach : 3.0;
         Vec3d eye = player.getEyePos();
         Entity best = null;
         double bestDist = range;
         Box box = player.getBoundingBox().expand(range);
-
         for (Entity e : client.world.getOtherEntities(player, box)) {
             if (!(e instanceof LivingEntity living) || !living.isAlive()) continue;
             if (e == player) continue;
@@ -134,7 +135,6 @@ public class FeatureHandlers {
         ClientPlayerEntity player = client.player;
         if (player == null || client.interactionManager == null) return;
         if (player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) return;
-
         PlayerInventory inv = player.getInventory();
         int totemSlot = -1;
         for (int i = 0; i < inv.size(); i++) {
@@ -159,7 +159,6 @@ public class FeatureHandlers {
         boolean jumped = wasOnGround && !onGround;
         wasOnGround = onGround;
         if (!jumped) return;
-
         PlayerEntity nearest = null;
         double best = HitboxConfig.maceDistance;
         Vec3d myPos = player.getEntityPos();
@@ -172,7 +171,6 @@ public class FeatureHandlers {
             }
         }
         if (nearest == null) return;
-
         PlayerInventory inv = player.getInventory();
         int maceSlot = -1;
         for (int i = 0; i < 9; i++) {
@@ -237,7 +235,6 @@ public class FeatureHandlers {
         }
         if (pearlClick) return;
         pearlClick = true;
-
         PlayerInventory inv = client.player.getInventory();
         for (int i = 0; i < 9; i++) {
             ItemStack st = inv.getStack(i);
@@ -386,7 +383,6 @@ public class FeatureHandlers {
         if (++crystalTick % 4 != 0) return;
         ClientPlayerEntity p = client.player;
         if (p == null || client.world == null || client.interactionManager == null) return;
-
         Box box = p.getBoundingBox().expand(4.5);
         for (Entity e : client.world.getOtherEntities(p, box)) {
             if (e.getType().toString().toLowerCase().contains("crystal")) {
@@ -395,7 +391,6 @@ public class FeatureHandlers {
                 return;
             }
         }
-
         int slot = -1;
         PlayerInventory inv = p.getInventory();
         for (int i = 0; i < 9; i++) {
@@ -429,8 +424,7 @@ public class FeatureHandlers {
         ClientPlayerEntity p = client.player;
         if (p == null || client.world == null || client.interactionManager == null) return;
         PlayerInventory inv = p.getInventory();
-        int slot = -1;
-        int glow = -1;
+        int slot = -1, glow = -1;
         for (int i = 0; i < 9; i++) {
             ItemStack st = inv.getStack(i);
             if (st.isEmpty()) continue;
@@ -494,6 +488,165 @@ public class FeatureHandlers {
         fakeSpawned = true;
     }
 
+    public static void autoWTap(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
+        if (p == null) return;
+        if (p.handSwingTicks == 1) wtapTicks = HitboxConfig.wtapTicksSetting;
+        if (wtapTicks > 0) {
+            p.input.movementForward = 0;
+            wtapTicks--;
+        }
+    }
+
+    public static void autoShield(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
+        if (p == null || client.world == null) return;
+        ItemStack off = p.getOffHandStack();
+        if (!off.getItem().toString().toLowerCase().contains("shield")) return;
+        boolean danger = false;
+        Vec3d me = p.getEntityPos();
+        for (PlayerEntity o : client.world.getPlayers()) {
+            if (o == p) continue;
+            if (me.distanceTo(o.getEntityPos()) < 4.0) {
+                danger = true;
+                break;
+            }
+        }
+        client.options.useKey.setPressed(danger);
+    }
+
+    public static void shieldBreaker(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
+        if (p == null || client.interactionManager == null || client.crosshairTarget == null) return;
+        if (client.crosshairTarget.getType() != HitResult.Type.ENTITY) return;
+        Entity e = ((EntityHitResult) client.crosshairTarget).getEntity();
+        if (!(e instanceof PlayerEntity other) || !other.isBlocking()) return;
+        PlayerInventory inv = p.getInventory();
+        for (int i = 0; i < 9; i++) {
+            ItemStack st = inv.getStack(i);
+            if (!st.isEmpty() && st.getItem().toString().toLowerCase().contains("axe")) {
+                inv.setSelectedSlot(i);
+                break;
+            }
+        }
+        try {
+            if (p.getAttackCooldownProgress(0.5f) < 0.9f) return;
+        } catch (Throwable ignored) {}
+        client.interactionManager.attackEntity(p, other);
+        p.swingHand(Hand.MAIN_HAND);
+    }
+
+    public static void safeWalk(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
+        if (p == null || client.world == null || !p.isOnGround()) return;
+        float yaw = p.getYaw();
+        double rad = Math.toRadians(yaw);
+        double fx = -Math.sin(rad) * 0.35;
+        double fz = Math.cos(rad) * 0.35;
+        BlockPos front = BlockPos.ofFloored(p.getX() + fx, p.getY() - 0.1, p.getZ() + fz);
+        if (client.world.getBlockState(front).isAir() && client.world.getBlockState(front.down()).isAir()) {
+            p.setSneaking(true);
+        }
+    }
+
+    public static void sprintReset(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
+        if (p == null) return;
+        if (p.handSwingTicks == 1) {
+            sprintResetTicks = HitboxConfig.sprintResetTicksSetting;
+            p.setSprinting(false);
+        }
+        if (sprintResetTicks > 0) {
+            sprintResetTicks--;
+            if (sprintResetTicks == 0) p.setSprinting(true);
+        }
+    }
+
+    public static void autoArmor(MinecraftClient client) {
+        if (++armorTick % 25 != 0) return;
+        ClientPlayerEntity p = client.player;
+        if (p == null || client.interactionManager == null) return;
+        PlayerInventory inv = p.getInventory();
+        for (int i = 9; i < 36; i++) {
+            ItemStack st = inv.getStack(i);
+            if (st.isEmpty()) continue;
+            String n = st.getItem().toString().toLowerCase();
+            if (!(n.contains("helmet") || n.contains("chestplate") || n.contains("leggings")
+                    || n.contains("boots") || n.contains("cap") || n.contains("tunic"))) continue;
+            try {
+                int syncId = p.playerScreenHandler.syncId;
+                client.interactionManager.clickSlot(syncId, i, 0, SlotActionType.QUICK_MOVE, p);
+            } catch (Throwable ignored) {}
+            break;
+        }
+    }
+
+    public static void autoTool(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
+        if (p == null || client.world == null || client.crosshairTarget == null) return;
+        if (client.crosshairTarget.getType() != HitResult.Type.BLOCK) return;
+        BlockHitResult bhr = (BlockHitResult) client.crosshairTarget;
+        String bn = client.world.getBlockState(bhr.getBlockPos()).getBlock().toString().toLowerCase();
+        PlayerInventory inv = p.getInventory();
+        int best = -1;
+        for (int i = 0; i < 9; i++) {
+            ItemStack st = inv.getStack(i);
+            if (st.isEmpty()) continue;
+            String n = st.getItem().toString().toLowerCase();
+            if ((bn.contains("ore") || bn.contains("stone") || bn.contains("cobble") || bn.contains("deepslate")) && n.contains("pickaxe")) {
+                best = i;
+                break;
+            }
+            if ((bn.contains("log") || bn.contains("wood") || bn.contains("plank")) && n.contains("axe")) {
+                best = i;
+                break;
+            }
+            if ((bn.contains("dirt") || bn.contains("sand") || bn.contains("gravel") || bn.contains("grass")) && n.contains("shovel")) {
+                best = i;
+                break;
+            }
+        }
+        if (best >= 0) inv.setSelectedSlot(best);
+    }
+
+    public static void autoPotion(MinecraftClient client) {
+        if (++potionTick % 12 != 0) return;
+        ClientPlayerEntity p = client.player;
+        if (p == null || client.interactionManager == null) return;
+        if (p.getHealth() > HitboxConfig.autoPotionHp) return;
+        PlayerInventory inv = p.getInventory();
+        for (int i = 0; i < 9; i++) {
+            ItemStack st = inv.getStack(i);
+            if (st.isEmpty()) continue;
+            String n = st.getItem().toString().toLowerCase();
+            if (n.contains("potion") || n.contains("splash")) {
+                inv.setSelectedSlot(i);
+                client.interactionManager.interactItem(p, Hand.MAIN_HAND);
+                return;
+            }
+        }
+    }
+
+    public static void invCleaner(MinecraftClient client) {
+        if (++cleanTick % 40 != 0) return;
+        ClientPlayerEntity p = client.player;
+        if (p == null || client.interactionManager == null) return;
+        PlayerInventory inv = p.getInventory();
+        for (int i = 9; i < 36; i++) {
+            ItemStack st = inv.getStack(i);
+            if (st.isEmpty()) continue;
+            String n = st.getItem().toString().toLowerCase();
+            boolean junk = n.contains("cobble") || n.contains("dirt") || n.contains("gravel")
+                    || n.contains("netherrack") || n.contains("rotten") || n.contains("poisonous");
+            if (!junk) continue;
+            try {
+                int syncId = p.playerScreenHandler.syncId;
+                client.interactionManager.clickSlot(syncId, i, 1, SlotActionType.THROW, p);
+            } catch (Throwable ignored) {}
+            break;
+        }
+    }
+
     public static void renderPlayerEsp(DrawContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
         if (client.player == null || client.world == null || client.currentScreen != null) return;
@@ -525,8 +678,7 @@ public class FeatureHandlers {
             int y = cy + (int) (Math.sin(rad) * radius);
             context.fill(x, y, x + 1, y + 1, 0x8800FF88);
         }
-        context.drawText(client.textRenderer, String.format("R %.1f", reach),
-                cx + radius + 4, cy - 4, 0xFF55FF55, true);
+        context.drawText(client.textRenderer, String.format("R %.1f", reach), cx + radius + 4, cy - 4, 0xFF55FF55, true);
     }
 
     public static void renderReachHud(DrawContext context) {
@@ -534,5 +686,68 @@ public class FeatureHandlers {
         if (client.player == null) return;
         String s = "Reach: " + (HitboxConfig.enabled ? String.format("%.1f", HitboxConfig.reach) : "3.0");
         context.drawText(client.textRenderer, s, 4, 4, 0xFF55FF55, true);
+    }
+
+    public static void renderMobEsp(DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null || client.currentScreen != null) return;
+        List<String> lines = new ArrayList<>();
+        Vec3d me = client.player.getEntityPos();
+        for (Entity e : client.world.getEntities()) {
+            if (!(e instanceof LivingEntity living) || e instanceof PlayerEntity) continue;
+            if (!living.isAlive()) continue;
+            double d = me.distanceTo(e.getEntityPos());
+            if (d > 48) continue;
+            lines.add(e.getName().getString() + " " + (int) d + "m");
+            if (lines.size() >= 8) break;
+        }
+        int y = 50;
+        context.fill(2, y - 4, 120, y + 14 + lines.size() * 11, 0xAA000000);
+        context.drawText(client.textRenderer, "MOB ESP", 4, y - 2, 0xFFFFAA00, true);
+        for (int i = 0; i < lines.size(); i++) {
+            context.drawText(client.textRenderer, lines.get(i), 4, y + 12 + i * 11, 0xFFFFFFFF, true);
+        }
+    }
+
+    public static void renderTracer(DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null || client.currentScreen != null) return;
+        int cx = client.getWindow().getScaledWidth() / 2;
+        int cy = client.getWindow().getScaledHeight() / 2;
+        Vec3d me = client.player.getEntityPos();
+        float yaw = client.player.getYaw();
+        for (PlayerEntity o : client.world.getPlayers()) {
+            if (o == client.player) continue;
+            Vec3d t = o.getEntityPos().subtract(me);
+            if (t.length() > 64) continue;
+            double ang = Math.toDegrees(Math.atan2(-t.x, t.z)) - yaw;
+            while (ang < -180) ang += 360;
+            while (ang > 180) ang -= 360;
+            if (Math.abs(ang) > 90) continue;
+            int tx = cx + (int) (ang * 2);
+            int ty = cy - 20;
+            for (int s = 0; s <= 20; s++) {
+                int x = cx + (tx - cx) * s / 20;
+                int y = cy + (ty - cy) * s / 20;
+                context.fill(x, y, x + 1, y + 1, 0xFFFF5555);
+            }
+        }
+    }
+
+    public static void renderNametag(DrawContext context) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.world == null || client.currentScreen != null) return;
+        Vec3d me = client.player.getEntityPos();
+        int y = 220;
+        for (PlayerEntity o : client.world.getPlayers()) {
+            if (o == client.player) continue;
+            double d = me.distanceTo(o.getEntityPos());
+            if (d > 64) continue;
+            String line = o.getName().getString() + " [" + (int) o.getHealth() + "HP] " + (int) d + "m";
+            context.fill(2, y - 1, 4 + client.textRenderer.getWidth(line) + 4, y + 10, 0x88000000);
+            context.drawText(client.textRenderer, line, 4, y, 0xFFFFFF55, true);
+            y += 12;
+            if (y > client.getWindow().getScaledHeight() - 20) break;
+        }
     }
 }
