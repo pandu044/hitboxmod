@@ -3,7 +3,7 @@ package com.example.hitboxmod;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.client.input.KeyInput;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 
@@ -117,17 +117,14 @@ public class HitboxScreen extends Screen {
     }
 
     private void playClick() {
-        if (client == null) {
+        if (client == null || client.player == null) {
             return;
         }
         try {
-            client.getSoundManager().play(
-                    PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 1.0f));
+            client.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 1.0f);
         } catch (Throwable t) {
             try {
-                if (client.player != null) {
-                    client.player.playSound(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 1.0f);
-                }
+                client.player.playSound(SoundEvents.UI_BUTTON_CLICK, 1.0f, 1.0f);
             } catch (Throwable ignored) {
             }
         }
@@ -147,12 +144,12 @@ public class HitboxScreen extends Screen {
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == 256) {
+    public boolean keyPressed(KeyInput key) {
+        if (key.key() == 256) {
             close();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(key);
     }
 
     @Override
