@@ -38,7 +38,7 @@ public class HitboxMod implements ClientModInitializer {
             try { if (HitboxConfig.autoTotem) FeatureHandlers.autoTotem(client); } catch (Exception ignored) {}
             try { if (HitboxConfig.killAura) FeatureHandlers.killAura(client); } catch (Exception ignored) {}
             try { if (HitboxConfig.autoMace) FeatureHandlers.autoMace(client); } catch (Exception ignored) {}
-            try { if (HitboxConfig.spearBoost) FeatureHandlers.spearBoost(client); } catch (Exception ignored) {}
+            try { if (HitboxConfig.lungeMacro) FeatureHandlers.lungeMacro(client); } catch (Exception ignored) {}
             try { if (HitboxConfig.autoSprint) FeatureHandlers.autoSprint(client); } catch (Exception ignored) {}
             try { if (HitboxConfig.step) FeatureHandlers.step(client); } catch (Exception ignored) {}
             try { if (HitboxConfig.triggerBot) FeatureHandlers.triggerBot(client); } catch (Exception ignored) {}
