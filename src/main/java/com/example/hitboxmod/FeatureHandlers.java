@@ -188,14 +188,31 @@ public class FeatureHandlers {
         }
     }
 
-    public static void spearBoost(MinecraftClient client) {
-        if (client.player == null) return;
-        ItemStack main = client.player.getMainHandStack();
+    public static void lungeMacro(MinecraftClient client) {
+        ClientPlayerEntity p = client.player;
+        if (p == null) return;
+
+        ItemStack main = p.getMainHandStack();
         if (main.isEmpty()) return;
         if (!main.getItem().toString().toLowerCase().contains("spear")) return;
+
         try {
-            client.player.getItemCooldownManager().set(main, 0);
+            p.getItemCooldownManager().set(main, 0);
         } catch (Throwable ignored) {}
+
+        if (!client.options.attackKey.isPressed()) return;
+
+        try {
+            p.resetLastAttackedTicks();
+        } catch (Throwable ignored) {}
+
+        p.swingHand(Hand.MAIN_HAND);
+
+        if (client.interactionManager != null) {
+            try {
+                client.interactionManager.interactItem(p, Hand.MAIN_HAND);
+            } catch (Throwable ignored) {}
+        }
     }
 
     public static void autoEat(MinecraftClient client) {
