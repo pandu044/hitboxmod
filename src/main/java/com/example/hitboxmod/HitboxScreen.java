@@ -34,14 +34,13 @@ public class HitboxScreen extends Screen {
         modules.clear();
         toggleAnim.clear();
 
-        // COMBAT
         add(Tab.COMBAT, "KillAura", () -> HitboxConfig.killAura, v -> HitboxConfig.killAura = v,
                 () -> client.setScreen(new KillAuraSettingsScreen(this)));
         add(Tab.COMBAT, "Hitbox", () -> HitboxConfig.enabled, v -> HitboxConfig.enabled = v,
                 () -> client.setScreen(new HitboxSettingsScreen(this)));
         add(Tab.COMBAT, "Reach", () -> HitboxConfig.enabled, v -> HitboxConfig.enabled = v,
                 () -> client.setScreen(new HitboxSettingsScreen(this)));
-        add(Tab.COMBAT, "SpearBoost", () -> HitboxConfig.spearBoost, v -> HitboxConfig.spearBoost = v, null);
+        add(Tab.COMBAT, "LungeMacro", () -> HitboxConfig.lungeMacro, v -> HitboxConfig.lungeMacro = v, null);
         add(Tab.COMBAT, "AutoMace", () -> HitboxConfig.autoMace, v -> HitboxConfig.autoMace = v,
                 () -> client.setScreen(new MaceSettingsScreen(this)));
         add(Tab.COMBAT, "TriggerBot", () -> HitboxConfig.triggerBot, v -> HitboxConfig.triggerBot = v,
@@ -69,7 +68,6 @@ public class HitboxScreen extends Screen {
         add(Tab.COMBAT, "ReachCircle", () -> HitboxConfig.reachCircle, v -> HitboxConfig.reachCircle = v, null);
         add(Tab.COMBAT, "ReachHUD", () -> HitboxConfig.reachHud, v -> HitboxConfig.reachHud = v, null);
 
-        // RENDER
         add(Tab.RENDER, "ESP Block", () -> HitboxConfig.espBlock, v -> HitboxConfig.espBlock = v,
                 () -> client.setScreen(new EspBlockSettingsScreen(this)));
         add(Tab.RENDER, "Player ESP", () -> HitboxConfig.playerEsp, v -> HitboxConfig.playerEsp = v, null);
@@ -79,7 +77,6 @@ public class HitboxScreen extends Screen {
         add(Tab.RENDER, "NoRender", () -> HitboxConfig.noRender, v -> HitboxConfig.noRender = v, null);
         add(Tab.RENDER, "FakePlayer", () -> HitboxConfig.fakePlayer, v -> HitboxConfig.fakePlayer = v, null);
 
-        // MOVEMENT
         add(Tab.MOVEMENT, "AutoSprint", () -> HitboxConfig.autoSprint, v -> HitboxConfig.autoSprint = v, null);
         add(Tab.MOVEMENT, "Step", () -> HitboxConfig.step, v -> HitboxConfig.step = v,
                 () -> client.setScreen(new SimpleSettingsScreen(this, "Step Settings")
@@ -100,7 +97,6 @@ public class HitboxScreen extends Screen {
         add(Tab.MOVEMENT, "BoatFly", () -> HitboxConfig.boatFly, v -> HitboxConfig.boatFly = v, null);
         add(Tab.MOVEMENT, "Scaffold", () -> HitboxConfig.scaffold, v -> HitboxConfig.scaffold = v, null);
 
-        // PLAYER
         add(Tab.PLAYER, "AutoTotem", () -> HitboxConfig.autoTotem, v -> HitboxConfig.autoTotem = v, null);
         add(Tab.PLAYER, "AutoEat", () -> HitboxConfig.autoEat, v -> HitboxConfig.autoEat = v, null);
         add(Tab.PLAYER, "AutoArmor", () -> HitboxConfig.autoArmor, v -> HitboxConfig.autoArmor = v, null);
@@ -222,7 +218,6 @@ public class HitboxScreen extends Screen {
             int g = (int) (0x33 + (0xFF - 0x33) * anim);
             int col = 0xFF000000 | (r << 16) | (g << 8) | 0x55;
             context.fill(cx - size / 2, cy - size / 2, cx + size / 2 + 1, cy + size / 2 + 1, col);
-
             context.drawText(this.textRenderer, m.name, x + 16, ry + 3, anim > 0.5f ? 0xFF66FF88 : 0xFFB0B0B8, true);
             row++;
         }
@@ -231,21 +226,17 @@ public class HitboxScreen extends Screen {
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         if (closing) return true;
-
         double mouseX = click.x();
         double mouseY = click.y();
         int button = click.button();
-
         float e = easeOut(openProgress);
         int slide = (int) ((1f - e) * 120);
-
         int panelW = 100;
         int panelH = 280;
         int gap = 6;
         int totalW = panelW * 4 + gap * 3;
         int startX = this.width / 2 - totalW / 2;
         int startY = this.height / 2 - 150 + slide;
-
         Tab[] tabs = { Tab.COMBAT, Tab.RENDER, Tab.MOVEMENT, Tab.PLAYER };
         for (int t = 0; t < 4; t++) {
             int x = startX + t * (panelW + gap);
