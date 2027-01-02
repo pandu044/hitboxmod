@@ -491,9 +491,12 @@ public class FeatureHandlers {
     public static void autoWTap(MinecraftClient client) {
         ClientPlayerEntity p = client.player;
         if (p == null) return;
-        if (p.handSwingTicks == 1) wtapTicks = HitboxConfig.wtapTicksSetting;
+        if (p.handSwingTicks == 1) {
+            wtapTicks = HitboxConfig.wtapTicksSetting;
+        }
         if (wtapTicks > 0) {
-            p.input.movementForward = 0;
+            client.options.forwardKey.setPressed(false);
+            p.forwardSpeed = 0;
             wtapTicks--;
         }
     }
