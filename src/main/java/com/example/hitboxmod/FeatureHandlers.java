@@ -202,10 +202,6 @@ public class FeatureHandlers {
 
         if (!client.options.attackKey.isPressed()) return;
 
-        try {
-            p.resetLastAttackedTicks();
-        } catch (Throwable ignored) {}
-
         p.swingHand(Hand.MAIN_HAND);
 
         if (client.interactionManager != null) {
