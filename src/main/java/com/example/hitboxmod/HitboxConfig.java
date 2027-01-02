@@ -36,7 +36,7 @@ public class HitboxConfig {
     public static boolean autoTotem = false;
     public static boolean autoMace = false;
     public static double maceDistance = 10.0;
-    public static boolean spearBoost = false;
+    public static boolean lungeMacro = false;
     public static boolean autoEat = false;
     public static boolean autoArmor = false;
     public static boolean middlePearl = false;
@@ -65,7 +65,6 @@ public class HitboxConfig {
     public static double stepHeight = 1.25;
     public static double triggerBotCooldown = 0.9;
 
-    // fitur baru
     public static boolean boatFly = false;
     public static boolean autoWeb = false;
     public static boolean reachCircle = false;
